@@ -1,92 +1,92 @@
-# Obsidian Sample Plugin
+# PowerYou
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+En dansk daglig journal og Power Map-kalender i Obsidian. Journalen åbnes direkte som en almindelig Markdown-note. Datonavigationen er skjult til daglig og kan åbnes ved journalens titel eller med den diskrete **Dato**-knap.
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+## Kom i gang
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
+1. Genindlæs Obsidian, og aktivér **PowerYou** under **Indstillinger → Fællesskabsplugins**.
+2. Vælg journalikonet, eller kør **PowerYou: Åbn dagens journal**.
+3. Skriv i journalen med Obsidian-editoren. Peg på journalens titel, eller vælg **Dato**, for at vise datovælgeren, pilene og **I dag**.
 
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and outputs a Notice on click.
-- Registers a global interval which logs 'setInterval' to the console.
+Hver dato har sin egen fil efter formatet `YYYY/MMMM/DD. MMMM - dddd`. Måneds- og ugedagsnavne er altid danske, også hvis enhedens sprog er engelsk:
 
-## First time developing plugins?
-
-Quick starting guide for new plugin devs:
-
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `src/main.ts` to `main.js`.
-- Make changes to `src/main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
-
-## Releasing new releases
-
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
-
-> You can simplify the version bump process by running `npm version patch`, `npm version minor` or `npm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
-
-## Adding your plugin to the community plugin list
-
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
-
-## How to use
-
-- Clone this repo.
-- Make sure your NodeJS is at least v18 (`node --version`).
-- `npm i` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
-
-## Manually installing the plugin
-
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
-
-## Improve code quality with eslint
-
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code.
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-	"fundingUrl": "https://buymeacoffee.com"
-}
+```text
+PowerYou/
+└── 2026/
+    ├── november/
+    │   ├── Power Map.md
+    │   ├── 01. november - søndag.md
+    │   └── 02. november - mandag.md
+    └── december/
+        ├── Power Map.md
+        └── 01. december - tirsdag.md
 ```
 
-If you have multiple URLs, you can also do:
+Mapper og noter oprettes først, når du vælger at åbne en dato. Journal og kalender deler rodmappe, som kan ændres under PowerYous indstillinger. Der er ingen ekstra Journal-mappe i den nye struktur.
 
-```json
-{
-	"fundingUrl": {
-		"Buy Me a Coffee": "https://buymeacoffee.com",
-		"GitHub Sponsor": "https://github.com/sponsors",
-		"Patreon": "https://www.patreon.com/"
-	}
-}
+## Journalens indhold
+
+Skabelonen følger den oprindelige journal: taknemmelighed, opgaver, **Mad til i morgen?**, dagens forløb, sejre og forbedringer. De to oprindelige links til kalenderen og registreringsarket er bevaret med danske navne. De åbnes kun, hvis du vælger dem; PowerYou henter ingen data fra dem.
+
+På computer åbner navigationen, når musen peger på journalens indbyggede titel eller titlen øverst i panelet. Den lukker igen, når musen forlader området, men bliver åben, mens du bruger et felt. Et klik på **Dato** holder den åben; klik igen eller udenfor for at lukke.
+
+På mobil vælger du **Dato**. Med tastaturet kan du bruge Tab og åbne knappen med Enter eller mellemrum. Escape lukker navigationen og flytter fokus tilbage til **Dato**. Hvis temaet skjuler journalens titel, er knappen stadig tilgængelig.
+
+Datonavigationen ligger i en lille `power-you`-kodeblok øverst i noten. Den vises i læsevisning og i direkte forhåndsvisning, når markøren er uden for blokken. I kildevisning vises blokkens Markdown-kode. Resten af journalen redigeres som almindelig tekst og afkrydsningsfelter.
+
+Journalen og Power Map åbnes som almindelige faner. Alle plugintekster er danske. Enhedens native dato- og tidsvælgere bruges også på mobil.
+
+## Power Map
+
+Åbn **PowerYou: Åbn Power Map** fra kommandopaletten eller kalenderikonet. Kalenderen viser en måned fra mandag til søndag. Brug pilene, månedsvælgeren eller **I dag** til at navigere. Den henter ingen data fra Google Sheets.
+
+Vælg en dag for at redigere:
+
+- **Dagens vigtigste:** dato og hovedtitel vises på samme farvede linje. Lange titler forkortes i kalenderen, men kan læses fuldt i dagsvinduet.
+- **Det sker også:** flere aftaler med titel og valgfrit tidspunkt. Aftaler med tidspunkt vises i tidsrækkefølge under hovedtitlen.
+- **Åbn journal:** gemmer dine kalenderændringer og åbner dagens journal i en ny fane. Journalen bruger fortsat dit danske filnavneformat.
+
+På smalle skærme viser dagene hovedtitlen og antal aftaler; vælg dagen for at se og redigere alle detaljer. Farveforklaringen flytter under kalenderen, når der er mindre plads.
+
+**Farveforklaring** viser, hvad dine farver betyder. Vælg **Tilpas farver** i kalenderen eller under PowerYous indstillinger for at ændre navne, vælge præcise farver og tilføje dine egne kategorier. Farverne har faste id’er, så en ændring af navn eller farve også vises på tidligere dage uden at omskrive kalendernoterne.
+
+**Skjul** fjerner en farve fra nye valg. Gamle markeringer bevares, og farven vises stadig i forklaringen i de måneder, hvor den bruges. Du kan vælge **Vis** for at tage den i brug igen. Teksten i dagsoverskriften tilpasses automatisk, så den kan læses på både lyse og mørke farver. Farveindstillingerne gemmes gennem Obsidian sammen med pluginets øvrige indstillinger.
+
+For hurtigt at markere flere dage:
+
+1. Vælg **Markér flere dage**.
+2. Klik eller tryk på de enkelte dage. På computer kan du også trække med musen eller bruge Shift-klik fra den sidst valgte dag.
+3. Vælg **Redigér markering**, vælg en farve og/eller skriv en fælles hovedtitel, og gem.
+
+Markeringen kan fortsætte i næste måned, og du kan ændre op til 366 dage ad gangen. Kun de felter, du ændrer, gemmes; de enkelte dages aftaler bevares. **Ingen farve** fjerner en tidligere farve. **Ryd hovedtitler** fjerner titlerne, når ændringen gemmes. **Ophæv markering** fjerner selve markeringen uden at ændre kalenderdata.
+
+Fra journalens **Dato**-menu kan du vælge **Power Map** for at åbne kalenderen på journalens måned. At gennemse eller farvelægge kalenderen opretter ingen journaler.
+
+Kalenderdata gemmes lokalt som månedlige Markdown-noter, eksempelvis `PowerYou/2026/november/Power Map.md`, i egenskaben `power-map`. Egne egenskaber og noter i disse filer bevares ved ændringer, men YAML-formatering og kommentarer kan blive normaliseret. En fejl i kalenderdata vises og forhindrer overskrivning. Hvis samme dag ændres et andet sted, mens et redigeringsvindue er åbent, skal dagen åbnes igen før gemning.
+
+## Eksisterende journaler
+
+Den tidligere standardmappe `PowerYou/Journal` opdateres til `PowerYou`. Eksisterende journaler genkendes både i den gamle Journal-mappe og i de tidligere flade og numeriske datostrukturer. Når en dato åbnes gennem PowerYou, flyttes filen til den nye placering, eksempelvis `PowerYou/2026/november/01. november - søndag.md`.
+
+En tidligere kalendernote som `PowerYou/Power Map/2026/november.md` flyttes til `PowerYou/2026/november/Power Map.md`, når måneden åbnes i kalenderen. Tomme måneder oprettes først ved gemning. Flytninger sker gennem Obsidian og bevarer filens indhold og identitet, så åbne editorer og links kan følge med.
+
+Hvis en fil allerede findes på den nye placering, bruges den; andre kopier overskrives eller sammenflettes ikke. Egne overskrifter, notetekst og tidligere registreringsdata omskrives ikke. Gamle mapper med resterende filer bevares, indtil filerne åbnes og flyttes. En senere manuel ændring af rodmappen flytter ikke automatisk alle noter fra en vilkårlig gammel mappe.
+
+Eksisterende `power-you`-blokke viser den skjulte datonavigation med adgang til Power Map. Mangler en note blokken, kan du bruge **PowerYou: Indsæt datovælger**. Notens dato findes ud fra filens placering; uden for journalmappen bruges dags dato. En dato som `2026-11-01` i blokken kan også angive dagen direkte.
+
+## Udvikling og installation
+
+Brug npm og en aktuel LTS-version af Node.js:
+
+```bash
+npm install
+npm run build
+npm run lint
+npm test
 ```
 
-## API Documentation
+`npm run dev` genbygger automatisk under udvikling. Det færdige plugin består af `main.js`, `manifest.json` og `styles.css` i boksens `.obsidian/plugins/PowerYou/`. Projektet ligger allerede i denne mappe, så en bygning og genindlæsning er nok. Genererede filer og `node_modules` medtages ikke i Git.
 
-See https://docs.obsidian.md
+PowerYou kræver Obsidian 1.7.2 eller nyere og bruger ingen netværkskald. Noterne forbliver tilgængelige, hvis pluginet deaktiveres.
+
+De automatiske test dækker datoer, mapper, skabelonen, genåbning, flytning af ældre journaler og kalendere, farveindstillinger, datonavigation, flermarkering, kalenderlagring og kobling til journaler med en simuleret Obsidian-vært. Se [den manuelle testliste](docs/manual-testing.md) for kontrol på computer og mobil.

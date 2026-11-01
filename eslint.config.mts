@@ -5,6 +5,7 @@ import { globalIgnores, defineConfig } from 'eslint/config';
 export default defineConfig(
 	globalIgnores([
 		'node_modules',
+		'tests/**/*.mjs',
 		'dist',
 		'esbuild.config.mjs',
 		'version-bump.mjs',
@@ -29,4 +30,16 @@ export default defineConfig(
 		},
 	},
 	...obsidianmd.configs.recommended,
+	{
+		files: ['src/settings.ts'],
+		rules: {
+			// The installed public API is 1.12.3; declarative settings are not exposed yet.
+			'obsidianmd/settings-tab/prefer-setting-definitions': 'off',
+		},
+	},
+	{
+		rules: {
+			'obsidianmd/ui/sentence-case': ['warn', { brands: ['PowerYou', 'Power Map'] }],
+		},
+	},
 );

@@ -1,114 +1,62 @@
-import {
-	Editor,
-	MarkdownView,
-	MarkdownFileInfo,
-	Modal,
-	Notice,
-	Plugin,
-} from 'obsidian';
-import {
-	DEFAULT_SETTINGS,
-	MyPluginSettings,
-	SampleSettingTab,
-} from './settings';
+import { Plugin, Notice, Events, type TAbstractFile } from 'obsidian';
+import { loadSettings, type PowerYouSettings, PowerYouSettingTab } from './settings';
+import { JournalStore } from './data/store';
+import { today } from './data/dates';
+import { JournalNavigation } from './ui/navigation';
+import { PowerMapStore } from './power-map/store';
+import { MAP_VIEW, PowerMapView } from './power-map/view';
 
-// Remember to rename these classes and interfaces!
+export default class PowerYouPlugin extends Plugin {
+	settings!: PowerYouSettings;
+	store!: JournalStore;
+	mapStore!: PowerMapStore;
+	mapChanges = new Events();
 
-export default class MyPlugin extends Plugin {
-	settings!: MyPluginSettings;
-
-	async onload() {
-		await this.loadSettings();
-
-		// This creates an icon in the left ribbon.
-		this.addRibbonIcon('dice', 'Sample', (_evt: MouseEvent) => {
-			// Called when the user clicks the icon.
-			new Notice('This is a notice!');
+	async onload(): Promise<void> {
+		this.settings = loadSettings(await this.loadData());
+		this.store = new JournalStore(this.app, () => this.settings);
+		this.mapStore = new PowerMapStore(this.app, this.settings.rootFolder);
+		this.registerView(MAP_VIEW, leaf => new PowerMapView(leaf, this));
+		this.addRibbonIcon('calendar-days', 'Åbn Power Map', () => this.run(() => this.openPowerMap()));
+		this.addCommand({ id: 'open-power-map', name: 'Åbn Power Map', callback: () => this.run(() => this.openPowerMap()) });
+		const changed = (file: TAbstractFile): void => { if (this.mapStore.isMapPath(file.path)) this.mapChanges.trigger('change'); };
+		this.registerEvent(this.app.vault.on('create', changed));
+		this.registerEvent(this.app.vault.on('modify', changed));
+		this.registerEvent(this.app.vault.on('delete', changed));
+		this.registerEvent(this.app.vault.on('rename', (file, oldPath) => {
+			if (this.mapStore.isMapPath(file.path) || this.mapStore.isMapPath(oldPath)) this.mapChanges.trigger('change');
+		}));
+		this.addSettingTab(new PowerYouSettingTab(this.app, this));
+		this.addRibbonIcon('notebook-pen', 'Åbn dagens journal', () => this.run(() => this.store.open(today())));
+		this.addCommand({ id: 'open-today', name: 'Åbn dagens journal', callback: () => this.run(() => this.store.open(today())) });
+		// Keep the existing journal command ID for previously assigned shortcuts.
+		this.addCommand({ id: 'open-journal', name: 'Åbn journalen for i dag', callback: () => this.run(() => this.store.open(today())) });
+		this.addCommand({ id: 'insert-journal-panel', name: 'Indsæt datovælger', editorCallback: editor => {
+			editor.replaceSelection('\n```power-you\n```\n');
+		} });
+		this.registerMarkdownCodeBlockProcessor('power-you', (source, el, context) => {
+			context.addChild(new JournalNavigation(el, this, context.sourcePath, source));
 		});
-
-		// This adds a status bar item to the bottom of the app. Does not work on mobile apps.
-		const statusBarItemEl = this.addStatusBarItem();
-		statusBarItemEl.setText('Status bar text');
-
-		// This adds a simple command that can be triggered anywhere
-		this.addCommand({
-			id: 'open-modal-simple',
-			name: 'Open modal (simple)',
-			callback: () => {
-				new SampleModal(this.app).open();
-			},
-		});
-		// This adds an editor command that can perform some operation on the current editor instance
-		this.addCommand({
-			id: 'replace-selected',
-			name: 'Replace selected content',
-			editorCallback: (
-				editor: Editor,
-				_ctx: MarkdownView | MarkdownFileInfo,
-			) => {
-				editor.replaceSelection('Sample editor command');
-			},
-		});
-		// This adds a complex command that can check whether the current state of the app allows execution of the command
-		this.addCommand({
-			id: 'open-modal-complex',
-			name: 'Open modal (complex)',
-			checkCallback: (checking: boolean) => {
-				// Conditions to check
-				const markdownView =
-					this.app.workspace.getActiveViewOfType(MarkdownView);
-				if (markdownView) {
-					// If checking is true, we're simply "checking" if the command can be run.
-					// If checking is false, then we want to actually perform the operation.
-					if (!checking) {
-						new SampleModal(this.app).open();
-					}
-
-					// This command will only show up in Command Palette when the check function returns true
-					return true;
-				}
-				return false;
-			},
-		});
-
-		// This adds a settings tab so the user can configure various aspects of the plugin
-		this.addSettingTab(new SampleSettingTab(this.app, this));
-
-		// If the plugin hooks up any global DOM events (on parts of the app that doesn't belong to this plugin)
-		// Using this function will automatically remove the event listener when this plugin is disabled.
-		this.registerDomEvent(activeDocument, 'click', (_evt: MouseEvent) => {
-			new Notice('Click');
-		});
-
-		// When registering intervals, this function will automatically clear the interval when the plugin is disabled.
-		this.registerInterval(
-			window.setInterval(() => console.log('setInterval'), 5 * 60 * 1000),
-		);
 	}
 
-	onunload() {}
-
-	async loadSettings() {
-		this.settings = Object.assign(
-			{},
-			DEFAULT_SETTINGS,
-			(await this.loadData()) as Partial<MyPluginSettings>,
-		);
+	async openPowerMap(date?: string): Promise<void> {
+		const source = this.app.workspace.getActiveFile();
+		const selected = date ?? (source ? this.store.dateForPath(source.path) : null) ?? today();
+		const leaf = this.app.workspace.getLeavesOfType(MAP_VIEW)[0] ?? this.app.workspace.getLeaf('tab');
+		await leaf.setViewState({ type: MAP_VIEW, active: true, state: { date: selected } });
+		await this.app.workspace.revealLeaf(leaf);
 	}
 
-	async saveSettings() {
-		await this.saveData(this.settings);
-	}
-}
-
-class SampleModal extends Modal {
-	onOpen() {
-		const { contentEl } = this;
-		contentEl.setText('Woah!');
+	run(action: () => Promise<unknown>): void {
+		void action().catch(() => {
+			new Notice('Handlingen kunne ikke gennemføres. Kontrollér journalmappen, og prøv igen.');
+		});
 	}
 
-	onClose() {
-		const { contentEl } = this;
-		contentEl.empty();
+	async saveSettings(settings: PowerYouSettings): Promise<void> {
+		await this.saveData(settings);
+		if (this.settings.rootFolder !== settings.rootFolder) this.mapStore = new PowerMapStore(this.app, settings.rootFolder);
+		this.settings = settings;
+		this.mapChanges.trigger('change');
 	}
 }
