@@ -1,22 +1,58 @@
+import { TwitchFeeds } from './projects/twitch';
+import { WorkCalendar } from './projects/work';
+import { registerTracking, sleepSync } from './tracking/register';
+import type { SleepSync } from './tracking/sleep';
 import { Plugin, Notice, Events, type TAbstractFile } from 'obsidian';
 import { loadSettings, type PowerYouSettings, PowerYouSettingTab } from './settings';
+import { registerNoteOpening } from './data/open-notes';
+import { TASK_VIEW, TaskView } from './tasks/view';
+import { ItemModal } from './tasks/item-modal';
 import { JournalStore } from './data/store';
-import { today } from './data/dates';
-import { JournalNavigation } from './ui/navigation';
+import { isDateKey, today } from './data/dates';
 import { PowerMapStore } from './power-map/store';
 import { MAP_VIEW, PowerMapView } from './power-map/view';
+import { powerMapLink } from './data/template';
+import { DailyQuote } from './journal/daily-quote';
+import { ReflectionSession } from './journal/reflection-panel';
+import { DayOverview } from './journal/day-overview';
 
 export default class PowerYouPlugin extends Plugin {
 	settings!: PowerYouSettings;
 	store!: JournalStore;
 	mapStore!: PowerMapStore;
+	tracking!: SleepSync;
+	twitch!: TwitchFeeds;
+	work!: WorkCalendar;
 	mapChanges = new Events();
+	quotes = new DailyQuote();
+	reflectionSession = new ReflectionSession();
 
 	async onload(): Promise<void> {
 		this.settings = loadSettings(await this.loadData());
 		this.store = new JournalStore(this.app, () => this.settings);
 		this.mapStore = new PowerMapStore(this.app, this.settings.rootFolder);
+		this.twitch = new TwitchFeeds(() => {
+			this.mapChanges.trigger('streams');
+			this.mapChanges.trigger('change');
+		});
+		this.work = new WorkCalendar(this.app, () => {
+			this.mapChanges.trigger('work');
+			this.mapChanges.trigger('change');
+		});
+		this.register(() => this.work.reset());
+		this.tracking = registerTracking(this);
+		this.registerMarkdownCodeBlockProcessor('power-you-day', (source, el, context) => {
+			const date = source.split('\n', 1)[0]?.trim() || this.store.dateForPath(context.sourcePath) || '';
+			context.addChild(new DayOverview(el, this, date, context.sourcePath, source));
+		});
 		this.registerView(MAP_VIEW, leaf => new PowerMapView(leaf, this));
+		this.registerView(TASK_VIEW, leaf => new TaskView(leaf, this));
+		const openTasks = () => this.run(() => this.openTasks());
+		this.addCommand({ id: 'open-tasks', name: 'Åbn huskelisten', callback: openTasks });
+		this.addCommand({ id: 'add-undated-task', name: 'Tilføj opgave uden dato',
+			callback: () => new ItemModal(this, '', { kind: 'task' }).open() });
+		this.addRibbonIcon('list-checks', 'Åbn huskelisten', openTasks);
+		registerNoteOpening(this);
 		this.addRibbonIcon('calendar-days', 'Åbn Power Map', () => this.run(() => this.openPowerMap()));
 		this.addCommand({ id: 'open-power-map', name: 'Åbn Power Map', callback: () => this.run(() => this.openPowerMap()) });
 		const changed = (file: TAbstractFile): void => { if (this.mapStore.isMapPath(file.path)) this.mapChanges.trigger('change'); };
@@ -31,19 +67,26 @@ export default class PowerYouPlugin extends Plugin {
 		this.addCommand({ id: 'open-today', name: 'Åbn dagens journal', callback: () => this.run(() => this.store.open(today())) });
 		// Keep the existing journal command ID for previously assigned shortcuts.
 		this.addCommand({ id: 'open-journal', name: 'Åbn journalen for i dag', callback: () => this.run(() => this.store.open(today())) });
-		this.addCommand({ id: 'insert-journal-panel', name: 'Indsæt datovælger', editorCallback: editor => {
-			editor.replaceSelection('\n```power-you\n```\n');
+		// Keep the existing command ID for previously assigned shortcuts.
+		this.addCommand({ id: 'insert-journal-panel', name: 'Indsæt link til Power Map', editorCallback: (editor, view) => {
+			const date = this.store.dateForPath(view.file?.path ?? '') ?? today();
+			editor.replaceSelection(`\n${powerMapLink(date)}\n`);
 		} });
-		this.registerMarkdownCodeBlockProcessor('power-you', (source, el, context) => {
-			context.addChild(new JournalNavigation(el, this, context.sourcePath, source));
+		this.registerObsidianProtocolHandler('power-you-map', params => {
+			if (!isDateKey(params.date ?? '')) { new Notice('Power Map-linket indeholder ikke en gyldig dato.'); return; }
+			this.run(() => this.openPowerMap(params.date));
 		});
 	}
 
-	async openPowerMap(date?: string): Promise<void> {
+	openPowerMap(date?: string): Promise<void> { return this.openOverview(MAP_VIEW, date); }
+	openTasks(date?: string): Promise<void> { return this.openOverview(TASK_VIEW, date); }
+
+	private async openOverview(type: string, date?: string): Promise<void> {
 		const source = this.app.workspace.getActiveFile();
-		const selected = date ?? (source ? this.store.dateForPath(source.path) : null) ?? today();
-		const leaf = this.app.workspace.getLeavesOfType(MAP_VIEW)[0] ?? this.app.workspace.getLeaf('tab');
-		await leaf.setViewState({ type: MAP_VIEW, active: true, state: { date: selected } });
+		const selected = date ?? (source ? this.store.dateForPath(source.path) : null);
+		const state = type === TASK_VIEW && !selected ? { date: today(), scope: 'all' } : { date: selected ?? today() };
+		const leaf = this.app.workspace.getLeavesOfType(type)[0] ?? this.app.workspace.getLeaf('tab');
+		await leaf.setViewState({ type, active: true, state });
 		await this.app.workspace.revealLeaf(leaf);
 	}
 
@@ -55,8 +98,17 @@ export default class PowerYouPlugin extends Plugin {
 
 	async saveSettings(settings: PowerYouSettings): Promise<void> {
 		await this.saveData(settings);
-		if (this.settings.rootFolder !== settings.rootFolder) this.mapStore = new PowerMapStore(this.app, settings.rootFolder);
+		const rootChanged = this.settings.rootFolder !== settings.rootFolder;
+		const layoutChanged = this.settings.columns !== settings.columns;
+		if (rootChanged) {
+			this.tracking.reset();
+			this.mapStore = new PowerMapStore(this.app, settings.rootFolder);
+			this.tracking = sleepSync(this);
+		}
+		const quoteChanged = this.settings.dailyQuote !== settings.dailyQuote;
 		this.settings = settings;
+		if (layoutChanged || rootChanged) this.mapChanges.trigger('tracking-settings');
+		if (quoteChanged) this.mapChanges.trigger('quote-change');
 		this.mapChanges.trigger('change');
 	}
 }

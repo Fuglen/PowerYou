@@ -6,9 +6,14 @@ const host = `
 export const normalizePath = path => path.replace(/\\\\/g, '/').replace(/\\/+/g, '/').replace(/^\\/|\\/$/g, '');
 export class TFile { constructor(path) { this.path = path; } }
 export class TFolder { constructor(path) { this.path = path; } }
+export class MarkdownView {}
+export function getFrontMatterInfo(content) {
+ const match = /^---\\r?\\n([\\s\\S]*?)^---(?:\\r?\\n|$)/m.exec(content);
+ return match && match.index === 0 ? { exists:true, contentStart:match[0].length } : { exists:false, contentStart:0 };
+}
 `;
 const compiled = await build({
-	stdin: { contents: `export * from './src/data/dates'; export * from './src/data/store'; export * from './src/data/template'; export * from './src/data/paths'; export * from 'obsidian';`, resolveDir: process.cwd() },
+	stdin: { contents: `export * from './src/data/dates'; export * from './src/data/store'; export * from './src/data/template'; export * from './src/data/reflections'; export * from './src/data/paths'; export * from 'obsidian';`, resolveDir: process.cwd() },
 	bundle: true, write: false, format: 'esm', platform: 'node',
 	plugins: [{ name: 'obsidian-host', setup(builder) {
 		builder.onResolve({ filter: /^obsidian$/ }, () => ({ path: 'obsidian', namespace: 'host' }));
@@ -21,9 +26,10 @@ function environment() {
 	const files = new Map();
 	const contents = new Map();
 	const opened = [];
+	const leaves = [];
 	const settings = { rootFolder: 'PowerYou' };
 	const app = {
-		workspace: { getLeaf: () => ({ openFile: async file => { opened.push(file.path); } }) },
+		workspace: { getLeaf: () => ({ openFile: async file => { opened.push(file.path); } }), getLeavesOfType: () => leaves },
 		vault: {
 			getAbstractFileByPath: path => files.get(path),
 			createFolder: async path => { files.set(path, new api.TFolder(path)); },
@@ -31,6 +37,7 @@ function environment() {
 				assert.equal(files.has(path), false);
 				const file = new api.TFile(path); files.set(path, file); contents.set(path, content); return file;
 			},
+			process: async (file, change) => { contents.set(file.path, change(contents.get(file.path))); },
 		},
 		fileManager: { renameFile: async (file, path) => {
 			assert.equal(files.has(path), false);
@@ -39,10 +46,10 @@ function environment() {
 			file.path = path; files.set(path, file); contents.set(path, content);
 		} },
 	};
-	return { store: new api.JournalStore(app, () => settings), settings, files, contents, opened };
+	return { store: new api.JournalStore(app, () => settings), settings, files, contents, opened, leaves };
 }
 
-test('date navigation validates dates and handles month, year and daylight-saving boundaries', () => {
+test('date utilities validate dates and handle month, year and daylight-saving boundaries', () => {
 	assert.equal(api.isDateKey('2024-02-29'), true);
 	assert.equal(api.isDateKey('2026-02-29'), false);
 	assert.equal(api.isDateKey('0000-01-01'), false);
@@ -73,20 +80,34 @@ test('each date has one Markdown file under the matching year and month', async 
 	assert.equal(store.dateForPath('Elsewhere/2026/11/2026-11-01.md'), null);
 });
 
-test('the original template retains its lists and links with Danish headings and only date controls', () => {
-	const template = api.journalTemplate();
-	for (const heading of ['## I dag er jeg taknemmelig for', '## Opgaver', '## Hvordan er det gået i dag?', '### Sejre', '### Forbedringer']) {
-		assert.ok(template.includes(heading));
-	}
-	assert.equal(template.split('\n').filter(line => line === '- ').length, 9);
-	assert.equal(template.split('\n').filter(line => line.startsWith('- [ ]')).length, 4);
-	assert.ok(template.includes('- [ ] Mad til i morgen?'));
-	assert.ok(template.includes('🗓️ Kalender'));
-	assert.ok(template.includes('🎯 Registrering'));
-	assert.ok(template.includes('1RpVv7hTrpDsabGgkqe3UuzEz4iPx0Ai-LYthKsacQnE'));
-	assert.ok(template.includes('1JLkNoSHD-9OBTDDtssehd4y2Ryz05Q6nazqPiPi2nUk'));
-	assert.equal((template.match(/```power-you/g) ?? []).length, 1);
-	assert.doesNotMatch(template, /Todos|Wins|Tracking|Morning|Performance|^---/m);
+test('the journal template has just one dated overview, with room for free notes', () => {
+	assert.equal(api.journalTemplate('2026-11-01'), '```power-you-day\n2026-11-01\n```\n\n');
+});
+
+test('opening an old standard journal replaces old links and adds one day overview', async () => {
+	const { store, files, contents } = environment();
+	const path = store.path('2026-11-01');
+	const file = new api.TFile(path);
+	const oldLinks = '[🗓️ Kalender](https://docs.google.com/spreadsheets/d/1RpVv7hTrpDsabGgkqe3UuzEz4iPx0Ai-LYthKsacQnE/edit?gid=903224565#gid=903224565)   [🎯 Registrering](https://docs.google.com/spreadsheets/d/1JLkNoSHD-9OBTDDtssehd4y2Ryz05Q6nazqPiPi2nUk/edit?gid=1569115609#gid=1569115609)';
+	files.set(path, file);
+	contents.set(path, `\`\`\`power-you\n\`\`\`\n\n${oldLinks}\n# Mine egne ord\n[Mit eget link](https://example.com)\n`);
+	await store.ensure('2026-11-01');
+	assert.equal(contents.get(path), api.dayOverviewBlock('2026-11-01') + '\n\n# Mine egne ord\n[Mit eget link](https://example.com)\n');
+	assert.equal(api.migrateJournal(contents.get(path), '2026-11-01'), contents.get(path));
+});
+
+test('a standalone old date panel becomes a dated overview', () => {
+	assert.equal(api.migrateJournal('Før\n```power-you\n2026-11-02\n```\nEfter\n', '2026-11-01'),
+		'Før\n' + api.dayOverviewBlock('2026-11-01') + '\n\nEfter\n');
+});
+
+test('migration removes only the standard top link and keeps a manually placed link', () => {
+	const date = '2026-11-01';
+	const properties = '---\r\ntags: [journal]\r\n---\r\n';
+	const link = api.powerMapLink(date);
+	const body = api.dayOverviewBlock(date).replaceAll('\n', '\r\n') + '\r\n\r\nMine noter\r\n' + link;
+	assert.equal(api.migrateJournal(properties + link + '\r\n\r\n' + body, date), properties + body);
+	assert.equal(api.migrateJournal(properties + body, date), properties + body);
 });
 
 test('both older journal formats move without changing their content or file identity', async () => {
@@ -98,7 +119,7 @@ test('both older journal formats move without changing their content or file ide
 	const migrated = await store.ensure('2026-11-01');
 	assert.equal(migrated, file);
 	assert.equal(migrated.path, store.path('2026-11-01'));
-	assert.equal(contents.get(migrated.path), text);
+	assert.equal(contents.get(migrated.path).replace(api.dayOverviewBlock('2026-11-01') + '\n\n', ''), text);
 	assert.equal(files.has(oldPath), false);
 	assert.equal(await store.ensure('2026-11-01'), migrated);
 	}
@@ -111,7 +132,7 @@ test('existing journals and duplicate dates are never overwritten or merged', as
 	const oldPath = 'PowerYou/2026-11-01.md';
 	files.set(oldPath, new api.TFile(oldPath)); contents.set(oldPath, 'En anden note');
 	assert.equal(await store.ensure('2026-11-01'), file);
-	assert.equal(contents.get(file.path), 'Min journal med egne overskrifter');
+	assert.equal(contents.get(file.path), api.dayOverviewBlock('2026-11-01') + '\n\nMin journal med egne overskrifter');
 	assert.equal(contents.get(oldPath), 'En anden note');
 });
 
@@ -165,7 +186,151 @@ test('journals previously under Journal move to the shared root without losing c
 		const moved = await store.ensure('2026-11-01');
 		assert.equal(moved, file);
 		assert.equal(file.path, 'PowerYou/2026/november/01. november - søndag.md');
-		assert.equal(contents.get(file.path), '# Mine egne ord\n');
+		assert.equal(contents.get(file.path), api.dayOverviewBlock('2026-11-01') + '\n\n# Mine egne ord\n');
 		assert.equal(files.has(old), false);
 	}
+});
+
+test('day overview migration is idempotent and preserves frontmatter, line endings and todos', () => {
+	const original = '---\r\ntags: [egen]\r\n---\r\n## Opgaver\r\n- [x] Bevar mig\r\n';
+	const next = api.migrateJournal(original, '2026-12-31');
+	assert.ok(next.startsWith('---\r\ntags: [egen]\r\n---\r\n```power-you-day\r\n2026-12-31\r\n```'));
+	assert.ok(next.endsWith('## Opgaver\r\n- [x] Bevar mig\r\n'));
+	assert.equal(api.migrateJournal(next, '2026-12-31'), next);
+	const broken = '---\ntags: [egen]\nMin tekst';
+	assert.equal(api.migrateJournal(broken, '2026-12-31'), broken);
+});
+
+test('an open journal receives the overview through its editor and keeps unsaved text', async () => {
+	const { store, files, contents, leaves } = environment();
+	const file = new api.TFile(store.path('2026-11-01'));
+	files.set(file.path, file); contents.set(file.path, 'Gemt tekst');
+	let draft = '## Opgaver\n- [x] Ugemt opgave\n';
+	const view = new api.MarkdownView(); view.file = file; view.getMode = () => 'source';
+	view.editor = {
+		getValue: () => draft, offsetToPos: offset => offset,
+		replaceRange: (text, from, to) => { draft = draft.slice(0, from) + text + draft.slice(to); },
+	};
+	leaves.push({ view });
+	await store.ensure('2026-11-01');
+	assert.ok(draft.endsWith('## Opgaver\n- [x] Ugemt opgave\n'));
+	assert.ok(draft.includes(api.dayOverviewBlock('2026-11-01')));
+	assert.equal(contents.get(file.path), 'Gemt tekst');
+	const first = draft;
+	await store.ensure('2026-11-01');
+	assert.equal(draft, first);
+});
+
+const date = '2026-12-21';
+const empty = { gratitude: [], wins: [], improvements: [] };
+const answers = { gratitude: ['Morgenkaffe', 'Solskin'], wins: ['En god tur'], improvements: ['Gå tidligere i seng'] };
+const oldTemplate = [
+	api.dayOverviewBlock(date), '', '## I dag er jeg taknemmelig for', '- Morgenkaffe', '- ', '- Solskin',
+	'## Opgaver', '- [ ] ', '- [ ] ', '- [ ] ', '- [ ] Mad til i morgen?',
+	'## Hvordan er det gået i dag?', '### Sejre', '- En god tur', '- ', '- ',
+	'### Forbedringer', '- ', '- Gå tidligere i seng', '- ', '',
+].join('\n');
+
+test('legacy answers move once into the journal block, retaining custom tasks, checked items and notes', () => {
+	const header = '---\r\ntags: [egen]\r\n---\r\n';
+	const custom = oldTemplate.replace('- [ ] Mad til', '- [x] Mad til').replace('- [ ] ', '- [ ] Hent pakke') + '\nMin note\n';
+	const migrated = api.migrateJournal(header + custom.replaceAll('\n', '\r\n'), date);
+	assert.ok(migrated.startsWith(header + api.dayOverviewBlock(date, answers).replaceAll('\n', '\r\n')));
+	assert.ok(migrated.endsWith('## Opgaver\r\n- [ ] Hent pakke\r\n- [ ] \r\n- [ ] \r\n- [x] Mad til i morgen?\r\n\r\nMin note\r\n'));
+	assert.equal(api.migrateJournal(migrated, date), migrated);
+	assert.equal(api.migrateJournal(oldTemplate, date), api.dayOverviewBlock(date, answers) + '\n\n');
+	const blank = oldTemplate.replace(/^- [^\[\n].*$/gm, '- ');
+	assert.equal(api.migrateJournal(blank, date), api.journalTemplate(date));
+	for (const custom of [oldTemplate.replace('- Solskin', '- Solskin\n  anden linje'), oldTemplate.replace('### Sejre', '### Min dag'), oldTemplate + '- Flere punkter']) {
+		assert.equal(api.migrateJournal(custom, date), custom);
+	}
+});
+
+test('round trip a single reflection without changing the note, frontmatter or neighbouring code', async () => {
+	const { store, contents } = environment();
+	const file = await store.ensure(date);
+	const prefix = '---\r\ntags: [egen]\r\n---\r\nIntro\r\n';
+	const suffix = '\r\n\r\nAndre noter\r\n```js\r\n123\r\n```\r\n';
+	const note = data => prefix + api.dayOverviewBlock(date, data).replaceAll('\n', '\r\n') + suffix;
+	contents.set(file.path, note(empty));
+	const special = { ...answers, wins: ['```', '💙 [[En note]] & "citat"', '<a href="x">'] };
+	await store.saveReflections(file.path, date, empty, special);
+	assert.equal(contents.get(file.path), note(special));
+	assert.deepEqual(api.readReflections(api.overviewSource(date, special), date), special);
+	await assert.rejects(store.saveReflections(file.path, date, empty, answers), /ændret/);
+	await assert.rejects(store.saveReflections(file.path, '2026-12-20', special, answers), /journal/);
+	await assert.rejects(store.saveReflections(file.path, date, special, { ...answers, wins: ['tekst\n```'] }), /linje/);
+	assert.equal(contents.get(file.path), note(special));
+	await store.saveReflections(file.path, date, special, empty);
+	assert.equal(contents.get(file.path), note(empty));
+	for (const invalid of [note(empty) + api.dayOverviewBlock(date), note(empty).replace(date, date + '\nNoget andet'), 'Min tekst']) {
+		assert.throws(() => api.replaceReflections(invalid, date, empty, answers));
+	}
+	assert.equal(api.readReflections(date + '\nUkendt indhold', date), null);
+});
+
+test('saving from Live Preview edits only the active journal block and preserves pending editor text', async () => {
+	const { store, contents, leaves } = environment();
+	const file = await store.ensure(date);
+	let draft = api.journalTemplate(date) + 'Lige skrevet';
+	const view = new api.MarkdownView(); view.file = file; view.getMode = () => 'source';
+	view.editor = {
+		getValue: () => draft, offsetToPos: offset => offset,
+		replaceRange: (text, from, to) => { draft = draft.slice(0, from) + text + draft.slice(to); },
+	};
+	leaves.push({ view });
+	await store.saveReflections(file.path, date, empty, answers);
+	assert.equal(draft, api.dayOverviewBlock(date, answers) + '\n\nLige skrevet');
+	assert.equal(contents.get(file.path), api.journalTemplate(date));
+});
+
+test('direct saves recognise an unmigrated template, blank source blocks and hand-written Markdown safely', async () => {
+	const { store, contents } = environment();
+	const file = await store.ensure(date);
+	contents.set(file.path, oldTemplate);
+	await assert.rejects(store.saveReflections(file.path, date, empty, answers), /PowerYou/);
+	assert.equal(contents.get(file.path), oldTemplate);
+	const untouched = oldTemplate.replace(/^- [^\[\n].*$/gm, '- ');
+	contents.set(file.path, untouched);
+	await store.saveReflections(file.path, date, empty, answers);
+	assert.equal(contents.get(file.path), api.dayOverviewBlock(date, answers) + '\n\n');
+	for (const text of ['[[En note]]', '[x] En opgave', '[På nettet](https://example.org)']) {
+		const custom = oldTemplate.replace('Morgenkaffe', text);
+		assert.equal(api.migrateJournal(custom, date), custom);
+	}
+	const blank = '```power-you-day\n```\n';
+	assert.deepEqual(api.readReflections('', date), empty);
+	assert.equal(api.replaceReflections(blank, date, empty, answers), api.dayOverviewBlock(date, answers) + '\n');
+});
+
+test('opening a journal moves only a caret inside its fenced overview and never changes the text', async () => {
+	const changes = [], modes = [];
+	let line = 2, source = false;
+	let text = '# Note\n' + api.dayOverviewBlock(date, answers) + '\n\nMin tekst';
+	const view = new api.MarkdownView();
+	view.editor = {
+		getValue: () => text,
+		getCursor: () => ({ line, ch: 1 }),
+		somethingSelected: () => false,
+		offsetToPos: offset => ({ line: text.slice(0, offset).split('\n').length - 1 }),
+		lastLine: () => text.split('\n').length - 1,
+		setCursor: (to, ch) => changes.push([to, ch]),
+	};
+	view.getMode = () => 'source';
+	view.getState = () => ({ source });
+	view.leaf = { getViewState: () => ({ type: 'markdown', state: { file: 'Journal.md' } }), setViewState: async state => modes.push(state) };
+	await api.revealOverview(view);
+	assert.deepEqual(changes, [[text.split('\n').length - 2, 0]]);
+	line = 0; await api.revealOverview(view);
+	line = view.editor.lastLine(); await api.revealOverview(view);
+	assert.equal(changes.length, 1);
+	source = true; await api.revealOverview(view);
+	assert.deepEqual(modes[0], { type: 'markdown', state: { mode: 'preview', file: 'Journal.md' } });
+	source = false; text = api.dayOverviewBlock(date); line = 0;
+	await api.revealOverview(view);
+	assert.equal(modes.length, 2);
+	text = '```js\n42\n```\n';
+	await api.revealOverview(view);
+	assert.equal(changes.length, 1);
+	assert.equal(modes.length, 2);
 });

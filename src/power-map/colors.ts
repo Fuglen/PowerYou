@@ -1,4 +1,4 @@
-export interface MapColor { id: string; name: string; hex: string; hidden: boolean; }
+export interface MapColor { id: string; name: string; hex: string; hidden: boolean; repo?: string; twitch?: string; }
 export const DEFAULT_COLORS: MapColor[] = [
 	{ id: 'blue', name: 'Blå', hex: '#6d9eeb', hidden: false },
 	{ id: 'green', name: 'Grøn', hex: '#6aa84f', hidden: false },
@@ -18,7 +18,10 @@ export function parseColors(value: unknown): MapColor[] {
 			typeof item.hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(item.hex) || typeof item.hidden !== 'boolean') {
 			throw new Error('Hver farve skal have et navn og en gyldig farvekode som #6d9eeb.');
 		}
-		return { id: item.id, name: item.name.trim(), hex: item.hex.toLowerCase(), hidden: item.hidden };
+		const color: MapColor = { id: item.id, name: item.name.trim(), hex: item.hex.toLowerCase(), hidden: item.hidden };
+		if ('repo' in item && typeof item.repo === 'string' && item.repo) color.repo = item.repo;
+		if ('twitch' in item && typeof item.twitch === 'string' && /^[1-9]\d{0,19}$/.test(item.twitch)) color.twitch = item.twitch;
+		return color;
 	});
 	if (new Set(colors.map(color => color.id)).size !== colors.length) throw new Error('Farverne skal have forskellige id’er.');
 	return colors;

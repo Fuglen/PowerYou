@@ -1,76 +1,85 @@
-.py-journal-nav {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: var(--size-4-2);
-	margin-block: var(--size-4-3);
-}
-.py-journal-nav button,
-.py-journal-nav input {
-	min-height: 44px;
-	min-width: 44px;
-	font: inherit;
-}
-.py-journal-nav input {
-	flex: 1;
-	min-width: 130px;
-	max-width: 220px;
-}
-.py-journal-nav button:focus-visible,
-.py-journal-nav input:focus-visible {
-	outline: 2px solid var(--interactive-accent);
-	outline-offset: 2px;
-}
-.py-journal-disclosure {
-	margin-block: var(--size-4-2);
-}
-.py-journal-disclosure > summary {
-	box-sizing: border-box;
-	width: fit-content;
-	min-height: 44px;
-	padding: var(--size-4-3) var(--size-4-2);
-	color: var(--text-muted);
-	font-size: var(--font-ui-small);
-	cursor: pointer;
-	border-radius: var(--radius-s);
-}
-.py-journal-disclosure > summary:hover {
-	color: var(--text-normal);
-	background: var(--background-modifier-hover);
-}
-.py-journal-disclosure > summary:focus-visible {
-	outline: 2px solid var(--interactive-accent);
-	outline-offset: 2px;
-}
-.py-journal-disclosure:not([open]) > .py-journal-nav {
-	display: none;
-}
-
 .py-power-map {
-	padding: var(--size-4-4);
 	container-type: inline-size;
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	box-sizing: border-box;
+	height: 100%;
+	min-height: 0;
+	padding: var(--size-4-3);
+	overflow: hidden;
 }
-.py-power-map .py-map-header h1 { margin-top: 0; font-size: var(--h2-size); }
+.py-power-map .py-map-header { display: flex; align-items: center; flex-wrap: wrap; gap: var(--size-4-2); flex: none; }
+.py-power-map .py-map-header h1 { margin: 0; font-size: var(--h3-size); }
 .py-power-map .py-map-month-nav,
 .py-power-map .py-map-toolbar,
-.py-map-modal .py-map-palette { display: flex; align-items: center; gap: var(--size-4-2); flex-wrap: wrap; }
-.py-power-map .py-map-month-nav h2 { margin: 0; font-size: var(--h3-size); min-width: 150px; }
-.py-power-map .py-map-toolbar { margin-top: var(--size-4-4); }
+.py-power-map .py-map-modes,
+:is(.py-map-modal, .py-day-overview) .py-map-palette { display: flex; align-items: center; gap: var(--size-4-2); flex-wrap: wrap; }
+.py-power-map .py-map-month-nav h2 { margin: 0; font-size: var(--font-ui-large); }
+.py-power-map .py-map-modes { order: 1; margin-inline-start: auto; gap: var(--size-4-1); }
+.py-power-map .py-map-modes button[aria-pressed="true"] { background: var(--interactive-accent); color: var(--text-on-accent); }
+.py-power-map .py-map-toolbar { flex: none; }
+.py-power-map .py-map-hint { flex: none; margin: 0; }
 .py-power-map button,
 .py-power-map input,
+.py-power-map textarea,
 .py-map-modal button,
-.py-map-modal input { min-height: 44px; min-width: 44px; font: inherit; }
+.py-map-modal input,
+.py-map-modal select { font: inherit; }
+.py-power-map button,
+.py-power-map input { min-height: 32px; min-width: 32px; }
+.py-power-map input[type="number"] { width: 80px; }
+.py-map-modal button,
+.py-map-modal input,
+.py-map-modal select { min-height: 44px; min-width: 44px; }
 .py-power-map button,
 .py-map-modal button { white-space: normal; height: auto; }
 .py-power-map button:focus-visible,
 .py-power-map input:focus-visible,
+.py-power-map textarea:focus-visible,
 .py-map-modal button:focus-visible,
-.py-map-modal input:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.py-map-modal input:focus-visible,
+.py-map-modal select:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
 .py-power-map .py-map-muted,
 .py-map-modal .py-map-muted { color: var(--text-muted); font-size: var(--font-ui-small); }
+.py-power-map .py-map-body { flex: 1; min-height: 0; min-width: 0; }
+.py-power-map .py-map-layout,
+.py-power-map .py-map-year-layout { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: var(--size-4-3); height: 100%; min-height: 0; }
+.py-power-map .py-map-calendar { --py-week-gap: var(--size-4-2); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .py-power-map .py-map-weekdays,
-.py-power-map .py-map-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--size-4-2); }
-.py-power-map .py-map-weekdays { margin-block: var(--size-4-4) var(--size-4-2); text-align: center; color: var(--text-muted); font-size: var(--font-ui-small); }
+.py-power-map .py-map-grid { display: grid; grid-template-columns: 28px repeat(7, minmax(0, 1fr)); gap: var(--py-week-gap); }
+.py-power-map .py-map-weekdays { flex: none; margin-bottom: var(--size-4-2); text-align: center; color: var(--text-muted); font-size: var(--font-ui-small); }
+.py-power-map .py-map-grid { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+.py-power-map .py-map-week-number {
+	box-sizing: border-box;
+	background: var(--background-secondary-alt);
+	text-align: center;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-medium);
+	font-variant-numeric: tabular-nums;
+	padding-top: var(--size-4-1);
+	border-radius: var(--radius-s);
+}
+.py-power-map .py-map-year-days .py-map-week-number {
+	display: grid;
+	place-items: center;
+	border-radius: 0;
+	font-size: var(--font-smallest);
+	padding: 0;
+}
+.py-power-map .py-map-grid .py-map-week-number:not(:first-child) {
+	margin-top: calc(-1 * var(--py-week-gap));
+	padding-top: calc(var(--size-4-1) + var(--py-week-gap));
+	border-top: 1px solid var(--background-modifier-border);
+	border-start-start-radius: 0;
+	border-start-end-radius: 0;
+}
+.py-power-map .py-map-grid .py-map-week-number:not(:last-of-type) {
+	border-end-start-radius: 0;
+	border-end-end-radius: 0;
+}
+.py-power-map .py-map-year-weekdays .py-map-week-title { visibility: hidden; }
 .py-power-map .py-map-day {
 	display: flex;
 	align-items: flex-start;
@@ -78,8 +87,9 @@
 	flex-direction: column;
 	gap: var(--size-4-1);
 	min-width: 0;
-	min-height: 150px;
+	min-height: 0;
 	padding: 0;
+	overflow: hidden;
 	text-align: start;
 	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--radius-m);
@@ -89,76 +99,1109 @@
 	user-select: none;
 }
 .py-power-map .py-map-day:hover { border-color: var(--background-modifier-border-hover); }
+.py-power-map .py-map-day.is-copied { outline: 1px dashed var(--interactive-accent); outline-offset: -2px; }
 .py-power-map .py-map-day.is-selected { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
-.py-power-map .py-map-day-number { font-size: var(--font-ui-small); padding: var(--size-2-1) var(--size-4-1); border-radius: var(--radius-s); }
-.py-power-map .is-today .py-map-day-number { background: var(--interactive-accent); color: var(--text-on-accent); }
-.py-power-map .py-map-day-title { font-size: var(--font-ui-small); }
-.py-power-map .py-map-events { width: 100%; margin-top: var(--size-4-1); font-size: var(--font-ui-smaller); }
-.py-power-map .py-map-event { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--line-height-normal); }
-.py-power-map .py-map-event-count { display: none; font-size: var(--font-ui-smaller); color: var(--text-muted); }
-.py-power-map .py-map-has-more { display: inline; }
-.py-power-map .py-map-error { color: var(--text-error); }
-.py-map-modal .py-map-palette { margin-block: var(--size-4-3); }
-.py-map-modal .py-map-palette button { border-bottom: 4px solid var(--py-map-color); }
-.py-map-modal .py-map-palette button[aria-pressed="true"] { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
-.py-map-modal .py-map-event-row { display: flex; align-items: center; gap: var(--size-4-2); margin-block: var(--size-4-2); }
-.py-map-modal .py-map-event-row input[type="time"] { width: 120px; }
-.py-map-modal .py-map-event-row input[type="text"] { flex: 1; min-width: 0; }
-.py-map-modal .setting-item-control { flex-wrap: wrap; gap: var(--size-4-2); }
-@container (max-width: 650px) {
-	.py-power-map .py-map-grid, .py-power-map .py-map-weekdays { gap: var(--size-2-1); }
-	.py-power-map .py-map-day { min-height: 105px; }
-	.py-power-map .py-map-events { display: none; }
-	.py-power-map .py-map-event-count { display: inline; }
-	.py-power-map .py-map-day-title { font-size: var(--font-smallest); }
-}
-@media (max-width: 600px) {
-	.py-map-modal .setting-item { flex-direction: column; align-items: stretch; gap: var(--size-4-2); }
-	.py-map-modal .setting-item-control { justify-content: flex-start; }
-	.py-map-modal .setting-item-control input { width: 100%; }
-	.py-map-modal .py-map-event-row { flex-wrap: wrap; }
-	.py-power-map { padding: var(--size-4-2); }
-}
-.py-power-map .py-map-toolbar [hidden] { display: none; }
-
-/* The calendar header carries the category color; appointments stay on the theme background. */
 .py-power-map .py-map-day-heading {
 	display: flex;
 	align-items: center;
-	gap: var(--size-4-2);
+	gap: var(--size-4-1);
+	flex: none;
 	width: 100%;
 	min-width: 0;
-	min-height: 28px;
+	min-height: 24px;
 	padding-inline: var(--size-4-1);
 	box-sizing: border-box;
 	background: var(--py-map-color, var(--background-secondary));
 	color: var(--py-map-text, var(--text-normal));
 	border-radius: var(--radius-s) var(--radius-s) 0 0;
 }
-.py-power-map .py-map-day-number { flex: none; }
-.py-power-map .py-map-day-title {
-	display: block;
+.py-power-map .py-map-day-number { flex: none; font-size: var(--font-ui-small); padding: var(--size-2-1); border-radius: var(--radius-s); }
+.py-power-map .is-today .py-map-day-number { background: var(--interactive-accent); color: var(--text-on-accent); }
+.py-power-map .py-map-day-title { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--font-ui-small); font-weight: var(--font-medium); }
+.py-power-map .py-map-events { width: 100%; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--background-modifier-border) transparent; padding-inline: var(--size-4-1); box-sizing: border-box; font-size: var(--font-ui-smaller); }
+.py-power-map .py-map-event { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--line-height-normal); }
+.py-power-map .py-map-event.is-colored { border-inline-start: 3px solid var(--py-map-color); padding-inline-start: var(--size-4-1); }
+.py-power-map .py-map-event-count { display: none; flex: none; padding-inline: var(--size-4-1); font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.py-power-map .py-map-event[draggable="true"] { cursor: grab; border-radius: var(--radius-s); }
+.py-power-map .py-map-event[draggable="true"]:hover { background: var(--background-modifier-hover); }
+.py-power-map .py-map-event.is-done { text-decoration: line-through; color: var(--text-muted); }
+.py-power-map .py-map-event.is-dragging { opacity: 0.45; }
+.py-power-map .py-map-day.is-drop-target {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+	background: var(--background-modifier-hover);
+}
+.py-power-map .py-map-error { color: var(--text-error); }
+.py-power-map .py-map-legend { min-height: 0; overflow: auto; }
+.py-power-map .py-map-legend h3,
+.py-power-map .py-map-visions h3 { margin: 0; font-size: var(--font-ui-medium); }
+.py-power-map .py-map-legend-row { display: flex; align-items: center; gap: var(--size-4-2); min-width: 0; margin-block: var(--size-4-2); overflow-wrap: anywhere; }
+.py-power-map .py-map-swatch { width: 16px; height: 16px; flex: none; border: 1px solid var(--background-modifier-border); background: var(--py-map-color); border-radius: var(--radius-s); }
+
+/* The year dashboard uses 12 familiar month grids and keeps all calendar rows in the pane. */
+.py-power-map .py-map-year-layout { grid-template-columns: minmax(0, 1fr) clamp(220px, 22%, 320px); }
+.py-power-map .py-map-year-calendar {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-template-rows: repeat(3, minmax(0, 1fr));
+	gap: var(--size-4-2);
 	min-width: 0;
-	white-space: nowrap;
+	min-height: 0;
+}
+.py-power-map .py-map-year-month {
+	display: grid;
+	grid-template-rows: auto auto minmax(0, 1fr);
+	min-width: 0;
+	min-height: 0;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+}
+.py-power-map .py-map-year-month h3 {
+	margin: 0;
+	padding: var(--size-2-1) var(--size-4-1);
 	overflow: hidden;
 	text-overflow: ellipsis;
-	font-weight: var(--font-medium);
+	text-align: center;
+	white-space: nowrap;
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
+	background: var(--background-secondary-alt);
+	color: var(--text-normal);
 }
-.py-power-map .py-map-events { padding-inline: var(--size-4-1); box-sizing: border-box; }
-.py-power-map .py-map-event-count { padding-inline: var(--size-4-1); }
-.py-power-map .py-map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: var(--size-4-4); }
-.py-power-map .py-map-calendar { min-width: 0; }
-.py-power-map .py-map-legend { padding-top: var(--size-4-4); }
-.py-power-map .py-map-legend h3 { margin-block: 0 var(--size-4-3); font-size: var(--font-ui-medium); }
-.py-power-map .py-map-legend-row { display: flex; align-items: center; gap: var(--size-4-2); margin-block: var(--size-4-2); overflow-wrap: anywhere; }
-.py-power-map .py-map-swatch { width: 18px; height: 18px; flex: none; border: 1px solid var(--background-modifier-border); background: var(--py-map-color); border-radius: var(--radius-s); }
-.py-map-modal .py-map-palette button { border-bottom-color: var(--py-map-color, var(--background-modifier-border)); }
-.py-map-modal .py-map-color-row { display: flex; align-items: center; gap: var(--size-4-2); margin-block: var(--size-4-2); }
-.py-map-modal .py-map-color-row input[type="color"] { width: 48px; flex: none; padding: var(--size-4-1); }
-.py-map-modal .py-map-color-row input[type="text"] { flex: 1; min-width: 0; }
+.py-power-map .py-map-year-weekdays,
+.py-power-map .py-map-year-days { display: grid; grid-template-columns: minmax(0, 0.85fr) repeat(7, minmax(0, 1fr)); }
+.py-power-map .py-map-year-weekdays { padding-block: var(--size-2-1); color: var(--text-muted); text-align: center; font-size: var(--font-smallest); }
+.py-power-map .py-map-year-days { grid-template-rows: repeat(6, minmax(0, 1fr)); min-height: 0; }
+.py-power-map .py-map-year-days > * { border-top: 1px dotted var(--background-modifier-border); border-inline-start: 1px dotted var(--background-modifier-border); }
+.py-power-map .py-map-year-day {
+	align-items: stretch;
+	gap: 0;
+	border: 0;
+	border-radius: 0;
+	background: var(--py-map-color, transparent);
+	color: var(--py-map-text, var(--text-normal));
+}
+.py-power-map .py-map-year-day .py-map-day-heading {
+	flex: 1;
+	justify-content: center;
+	min-height: 0;
+	gap: var(--size-2-1);
+	padding: 0;
+	background: transparent;
+	border-radius: 0;
+	font-size: var(--font-smallest);
+}
+.py-power-map .py-map-year-day .py-map-day-number { padding: 0; font-size: inherit; text-align: center; font-variant-numeric: tabular-nums; }
+.py-power-map .py-map-year-sidebar { display: flex; flex-direction: column; gap: var(--size-4-3); min-width: 0; min-height: 0; overflow: hidden; }
+.py-power-map .py-map-visions,
+.py-power-map .py-map-activity { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 1px solid var(--background-modifier-border); }
+.py-power-map .py-map-visions { flex: 1; }
+.py-power-map .py-map-activity { flex: none; max-height: 42%; }
+.py-power-map .py-map-visions > h3,
+.py-power-map .py-map-activity > h3 {
+	flex: none;
+	margin: 0;
+	padding: var(--size-4-2);
+	text-align: center;
+	font-size: var(--font-ui-medium);
+	background: var(--background-secondary-alt);
+}
+.py-power-map .py-map-vision-tools { display: flex; flex: none; gap: var(--size-4-1); }
+.py-power-map .py-map-vision-tools { padding: var(--size-4-1); }
+.py-power-map .py-map-vision-tools button { flex: 1; min-width: 0; padding-inline: var(--size-4-1); font-size: var(--font-ui-small); }
+.py-power-map .py-map-vision-tools button[aria-pressed="true"] { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
+.py-power-map .py-map-visions-list { display: flex; flex-direction: column; gap: var(--size-4-1); flex: 1; min-height: 0; overflow: auto; padding: var(--size-4-1); }
+.py-power-map .py-map-vision { display: flex; flex-direction: column; flex: 1 0 52px; min-height: 52px; gap: var(--size-2-1); }
+.py-power-map .py-map-vision-header { display: flex; align-items: center; flex: none; gap: var(--size-4-1); min-width: 0; }
+.py-power-map .py-map-vision-label { display: flex; align-items: center; gap: var(--size-4-1); flex: 1; min-width: 0; font-size: var(--font-ui-small); font-weight: var(--font-medium); }
+.py-power-map .py-map-vision-label > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.py-power-map .py-map-projects { min-height: 0; overflow: auto; padding: var(--size-4-1); }
+.py-power-map .py-map-project { display: flex; align-items: center; justify-content: flex-start; gap: var(--size-4-1); flex: 1; min-width: 0; min-height: 24px; padding: var(--size-2-1) var(--size-4-1); text-align: start; font-size: var(--font-ui-small); }
+.py-power-map .py-map-projects .py-map-project { width: 100%; margin-bottom: var(--size-2-1); }
+.py-power-map .py-map-project > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.py-power-map .py-map-project[aria-pressed="true"] { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
+.py-power-map .py-map-vision-input { display: block; flex: 1; width: 100%; min-width: 0; min-height: 30px; height: 30px; padding: var(--size-4-1); box-sizing: border-box; resize: none; font-size: var(--font-ui-small); }
+.py-power-map .py-map-vision-actions { display: flex; align-items: center; gap: var(--size-4-1); flex: none; }
+.py-power-map .py-map-vision-actions button { min-height: 24px; padding: var(--size-2-1) var(--size-4-1); font-size: var(--font-ui-small); }
+.py-power-map .py-map-vision-actions .py-map-muted { font-size: var(--font-smallest); }
+.py-power-map .py-map-toolbar [hidden] { display: none; }
+
+:is(.py-map-modal, .py-day-overview) .py-map-palette { margin-block: var(--size-4-3); }
+:is(.py-map-modal, .py-day-overview) .py-map-palette button { border-bottom: 4px solid var(--py-map-color, var(--background-modifier-border)); }
+:is(.py-map-modal, .py-day-overview) .py-map-palette button[aria-pressed="true"] { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
+.py-map-modal .setting-item-control { flex-wrap: wrap; gap: var(--size-4-2); }
+
+.py-day-overview { border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); padding: var(--size-4-4); margin-block: var(--size-4-4); }
+.py-day-overview .py-day-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--size-4-3); }
+.py-day-overview .py-day-header h2 { margin: 0; font-size: var(--h3-size); }
+.py-day-overview .py-day-header > button { min-width: 64px; }
+.py-day-overview .py-day-header h2 button {
+	font: inherit;
+	color: var(--link-color);
+	background: none;
+	box-shadow: none;
+	border: none;
+	padding: 0;
+	cursor: pointer;
+}
+.py-day-overview .py-day-header h2 button:is(:hover, :focus-visible) { text-decoration: underline; }
+.py-day-overview .py-day-quote { color: var(--text-muted); font-size: var(--font-ui-small); overflow-wrap: anywhere; }
+.py-day-overview .py-day-quote:empty { display: none; }
+.py-day-overview .py-day-quote em { color: var(--text-normal); }
+.py-day-overview .py-day-header button { min-height: 44px; white-space: normal; height: auto; }
+.py-day-overview button:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.py-day-panel .py-day-muted, .py-day-overview .py-day-muted { color: var(--text-muted); font-size: var(--font-ui-small); }
+.py-day-panel .py-day-error { color: var(--text-error); }
+.py-day-overview .py-day-timeline {
+	--py-hour-height: 80px;
+	--py-time-gutter: 3.5em;
+	height: min(420px, 60vh);
+	min-height: 220px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	margin-top: var(--size-4-4);
+	padding-block: var(--size-4-3);
+	scrollbar-gutter: stable;
+}
+.py-day-overview .py-day-hours { position: relative; height: calc(24 * var(--py-hour-height)); }
+.py-day-overview .py-day-hour { display: grid; grid-template-columns: var(--py-time-gutter) minmax(0, 1fr); height: var(--py-hour-height); }
+.py-day-overview .py-day-hour > span { transform: translateY(-0.65em); font-size: var(--font-ui-small); font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.py-day-overview .py-day-hour::after { content: ''; border-top: 1px solid var(--background-modifier-border); }
+.py-day-overview .py-day-timed-events { position: absolute; inset: 0 var(--size-4-2) 0 var(--py-time-gutter); }
+.py-day-overview .py-day-time-block {
+	position: absolute;
+	z-index: 2;
+	top: calc(var(--py-event-start) / 60 * var(--py-hour-height));
+	height: calc(var(--py-event-duration) / 60 * var(--py-hour-height) - 2px);
+	left: calc(100% * var(--py-event-column) / var(--py-event-columns));
+	width: calc(100% / var(--py-event-columns) - 2px);
+	box-sizing: border-box;
+	min-height: 2px;
+	padding: var(--size-2-1) var(--size-4-2);
+	border-radius: var(--radius-s);
+	background: var(--py-map-color, var(--background-secondary-alt));
+	color: var(--py-map-text, var(--text-normal));
+	font-size: var(--font-ui-small);
+	line-height: 1.2;
+	overflow: hidden;
+}
+.py-day-overview .py-day-time-block time { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.py-day-overview .py-day-time-block time { font-size: var(--font-ui-smaller); }
+.py-day-overview .py-day-timeline:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.py-day-overview .py-day-now { position: absolute; top: calc(var(--py-now-minute) / 60 * var(--py-hour-height)); inset-inline: var(--py-time-gutter) 0; border-top: 2px solid var(--color-red); pointer-events: none; z-index: 1; }
+.py-day-overview .py-day-now::before { content: ''; position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--color-red); inset-inline-start: -9px; top: -6px; }
+.py-day-overview .py-day-now[hidden] { display: none; }
 @container (max-width: 1000px) {
-	.py-power-map .py-map-layout { grid-template-columns: minmax(0, 1fr); }
-	.py-power-map .py-map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-3); padding-top: var(--size-4-2); }
-	.py-power-map .py-map-legend h3 { margin: 0; }
+	.py-power-map .py-map-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+	.py-power-map .py-map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-2); max-height: 80px; }
 	.py-power-map .py-map-legend-row { margin: 0; }
+	.py-power-map .py-map-year-layout { grid-template-columns: minmax(0, 1fr) 190px; gap: var(--size-4-2); }
+	.py-power-map .py-map-year-calendar { gap: var(--size-4-1); }
+	.py-power-map .py-map-year-month h3,
+	.py-power-map .py-map-year-weekdays,
+	.py-power-map .py-map-year-days .py-map-week-number,
+	.py-power-map .py-map-year-day .py-map-day-heading { font-size: 9px; }
+}
+@container (max-width: 650px) {
+	.py-power-map .py-map-calendar { --py-week-gap: var(--size-2-1); }
+	.py-power-map .py-map-events { display: none; }
+	.py-power-map .py-map-event-count { display: inline; }
+	.py-power-map .py-map-day-title { font-size: var(--font-smallest); }
+	.py-power-map .py-map-year-layout { grid-template-columns: minmax(0, 1fr) 150px; gap: var(--size-4-1); }
+	.py-power-map .py-map-year-calendar { gap: 1px; }
+	.py-power-map .py-map-year-month h3,
+	.py-power-map .py-map-year-weekdays,
+	.py-power-map .py-map-year-days .py-map-week-number,
+	.py-power-map .py-map-year-day .py-map-day-heading { gap: 0; font-size: 6.5px; line-height: 1; letter-spacing: -0.2px; }
+	.py-power-map .py-map-project { font-size: var(--font-smallest); }
+}
+@media (max-width: 600px) {
+	.py-map-modal .setting-item { flex-direction: column; align-items: stretch; gap: var(--size-4-2); }
+	.py-map-modal .setting-item-control { justify-content: flex-start; }
+	.py-map-modal .setting-item-control input { width: 100%; }
+	.py-power-map { padding: var(--size-4-2); }
+}
+
+/* Shared day controls in the journal and the calendar. */
+.py-power-map .py-map-task-count {
+	flex: none;
+	margin-inline-start: auto;
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.py-day-panel, .py-item-modal { container-type: inline-size; }
+.py-day-panel .py-day-tools, .py-item-actions {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-2);
+	flex-wrap: wrap;
+	margin-block: var(--size-4-3);
+}
+.py-day-panel .py-switch, .py-item-modal .py-switch {
+	display: inline-flex;
+	gap: var(--size-2-1);
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+	padding: var(--size-2-1);
+}
+.py-day-panel .py-day-tools button, .py-item-modal button, .py-map-modal .py-item-actions button {
+	min-height: 44px;
+	height: auto;
+	padding-inline: var(--size-4-3);
+	font-size: var(--font-ui-medium);
+}
+.py-day-panel .py-switch button, .py-item-modal .py-switch button {
+	background: transparent;
+	color: var(--text-muted);
+	box-shadow: none;
+}
+.py-day-panel .py-switch button:hover, .py-item-modal .py-switch button:hover { color: var(--text-normal); }
+.py-day-panel .py-switch button[aria-pressed="true"], .py-item-modal .py-switch button[aria-pressed="true"] {
+	background: var(--background-primary);
+	box-shadow: var(--input-shadow);
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+}
+:is(.py-day-panel, .py-day-header, .py-task-view) .py-day-create::before { content: "+"; margin-inline-end: var(--size-4-1); }
+.py-day-panel .py-task-count {
+	padding-inline: var(--size-4-2);
+	border-radius: var(--radius-l);
+	background: var(--background-modifier-hover);
+	font-size: var(--font-ui-small);
+	font-variant-numeric: tabular-nums;
+	margin-inline-start: var(--size-4-1);
+}
+.py-day-panel .py-task-progress {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-3);
+	margin-block: var(--size-4-3);
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+.py-day-panel .py-task-progress progress { flex: 1; min-width: 0; height: 6px; accent-color: var(--interactive-accent); }
+.py-day-panel .py-day-row {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	gap: var(--size-4-2);
+	padding-block: var(--size-4-2);
+	border-top: 1px solid var(--background-modifier-border);
+}
+.py-day-panel .py-row-time {
+	display: grid;
+	font-variant-numeric: tabular-nums;
+	font-size: var(--font-ui-small);
+	border-inline-start: 4px solid var(--py-map-color, var(--background-modifier-border));
+	padding-inline: var(--size-4-2);
+}
+.py-day-panel .py-row-time span { color: var(--text-muted); }
+.py-day-panel .py-task-check { border-inline-start: 4px solid var(--py-map-color, transparent); }
+.py-day-panel .py-task-details { flex: 1; min-width: 0; display: grid; }
+.py-day-panel .py-task-check { display: grid; place-items: center; flex: none; width: 44px; height: 44px; cursor: pointer; }
+.py-day-panel .py-task-check input[type="checkbox"] { margin: 0; min-height: 0; min-width: 0; height: 18px; width: 18px; }
+.py-day-panel button.py-day-item-title {
+	display: block;
+	flex: 1;
+	height: auto;
+	min-width: 0;
+	min-height: 44px;
+	padding: 0;
+	text-align: start;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	font-weight: var(--font-medium);
+	cursor: pointer;
+}
+.py-day-panel .py-task-details button.py-day-item-title { min-height: 30px; }
+.py-day-panel .py-day-item-title:hover { text-decoration: underline; }
+.py-day-panel .is-done .py-day-item-title { opacity: 0.7; text-decoration: line-through; }
+.py-day-panel a.py-location, .py-item-modal a.py-location {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-height: 44px;
+	min-width: 0;
+	max-width: 40%;
+	font-size: var(--font-ui-small);
+	color: var(--link-color);
+	text-decoration: none;
+}
+.py-day-panel .py-location:hover, .py-item-modal .py-location:hover { text-decoration: underline; }
+.py-day-panel .py-location-detail, .py-item-modal .py-location-detail {
+	color: var(--text-muted);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	overflow: hidden;
+}
+.py-day-panel .py-day-time-block { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: start; }
+.py-day-panel .py-day-time-block .py-task-check { grid-row: 1 / 3; width: 28px; height: 32px; justify-items: start; }
+.py-day-panel .py-day-time-block button.py-day-item-title {
+	grid-column: 2;
+	grid-row: 1;
+	min-height: 0;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	overflow: hidden;
+	font-weight: var(--font-semibold);
+	line-height: 1.2;
+}
+.py-day-panel .py-day-time-block time { grid-column: 2; grid-row: 2; }
+.py-day-panel .py-day-time-block a.py-location {
+	grid-column: 3;
+	grid-row: 1 / 3;
+	min-height: 0;
+	max-width: 9em;
+	margin-inline-start: var(--size-4-1);
+	color: inherit;
+	text-decoration: underline;
+	font-size: var(--font-ui-smaller);
+}
+.py-day-panel .py-day-time-block .py-location-detail { color: inherit; }
+.py-day-panel .py-day-time-block:focus-within { height: auto; min-height: 44px; z-index: 4; }
+.py-day-panel .py-day-time-block:focus-within button { white-space: normal; }
+.py-day-panel :is(button, input, a):focus-visible, .py-item-modal :is(button, input, a, select):focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
+
+/* Item editor */
+.py-item-modal { display: flex; flex-direction: column; gap: var(--size-4-3); }
+.py-item-modal > * { flex: none; }
+.py-item-modal .py-switch { align-self: flex-start; }
+.py-item-modal label { display: grid; gap: var(--size-4-1); min-width: 0; font-size: var(--font-ui-small); color: var(--text-muted); }
+.py-item-modal input, .py-item-modal select {
+	min-width: 0;
+	width: 100%;
+	min-height: 44px;
+	font-size: var(--font-ui-medium);
+	color: var(--text-normal);
+}
+.py-item-modal input.py-item-title { font-size: var(--h3-size); font-weight: var(--font-medium); }
+.py-item-modal label.py-no-date:not([hidden]) { display: flex; align-items: center; gap: var(--size-4-2); min-height: 44px; cursor: pointer; }
+.py-item-modal .py-no-date input { margin: 0; width: 18px; height: 18px; min-height: 0; }
+.py-item-modal .py-item-repeat:not([hidden]) { display: grid; gap: var(--size-4-3); }
+.py-item-modal .py-item-fields { display: flex; flex-wrap: wrap; gap: var(--size-4-2); }
+.py-item-modal .py-toggle-time { align-self: end; }
+.py-item-modal .py-item-fields label { flex: 1 1 7em; }
+.py-item-modal .py-item-fields label:first-child { flex-basis: 11em; }
+.py-item-modal .py-item-hint, .py-item-modal .py-item-preview {
+	font-size: var(--font-ui-small);
+	margin: 0;
+	color: var(--text-muted);
+}
+.py-item-modal .py-item-preview:empty { display: none; }
+.py-item-modal a.py-location { max-width: 100%; }
+.py-map-modal .py-item-actions, .py-item-modal .py-item-actions {
+	justify-content: flex-end;
+	border-top: 1px solid var(--background-modifier-border);
+	padding-top: var(--size-4-3);
+	margin-bottom: 0;
+}
+.py-item-modal .py-item-actions p { flex-basis: 100%; margin: 0; }
+.py-item-modal .py-item-delete { margin-inline-end: auto; color: var(--text-error); }
+.py-item-modal .py-repeat-days {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: var(--size-2-2);
+}
+.py-item-modal .py-repeat-days button {
+	padding: 0;
+	border-radius: var(--radius-xl);
+}
+.py-item-modal .py-repeat-days button[aria-pressed="true"] {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+.py-item-modal .py-item-fields .py-end-time { flex-basis: 12em; }
+
+.py-item-modal [hidden], .py-highlight-editor [hidden], .py-day-panel [hidden],
+.py-day-overview .py-day-header button[hidden], .py-day-panel button.py-gratitude-reminder[hidden] { display: none; }
+@container (max-width: 380px) {
+	.py-day-panel .py-day-tools button { padding-inline: var(--size-4-2); font-size: var(--font-ui-small); }
+	.py-item-modal .py-item-fields label:first-child { flex-basis: 100%; }
+	.py-day-panel .py-day-time-block a.py-location { max-width: 6em; }
+	.py-day-panel .py-day-time-block .py-location-detail { display: none; }
+}
+.py-day-overview { container-type: inline-size; }
+.py-day-panel .py-day-time-block.is-short:not(:focus-within) { padding-block: 0; align-content: center; }
+.py-day-panel .py-day-time-block.is-short:not(:focus-within) time,
+.py-day-panel .py-day-time-block.is-short:not(:focus-within) .py-location-detail { display: none; }
+.py-day-panel .py-task-progress progress { border: none; border-radius: var(--radius-s); background: var(--background-modifier-border); overflow: hidden; }
+.py-day-panel .py-task-progress progress::-webkit-progress-bar { background: var(--background-modifier-border); }
+.py-day-panel .py-task-progress progress::-webkit-progress-value { background: var(--interactive-accent); }
+.py-day-panel .py-task-progress progress::-moz-progress-bar { background: var(--interactive-accent); }
+@container (max-width: 380px) {
+	.py-day-overview .py-day-header { gap: var(--size-4-1); }
+}
+
+/* Dagens vigtigste */
+.py-highlight-editor .py-highlight-field { display: flex; align-items: center; position: relative; gap: var(--size-4-2); }
+.py-highlight-editor .py-highlight-field input {
+	flex: 1;
+	min-width: 0;
+	height: 44px;
+	padding-inline-start: 44px;
+	font-size: var(--font-text-size);
+	font-weight: var(--font-medium);
+	text-overflow: ellipsis;
+}
+.py-highlight-editor .py-highlight-field button { min-height: 44px; }
+.py-highlight-editor button.py-highlight-color {
+	position: absolute;
+	inset-inline-start: 0;
+	width: 44px;
+	padding: 0;
+	background: transparent;
+	box-shadow: none;
+}
+.py-highlight-editor .py-highlight-color::before {
+	content: "";
+	width: 16px;
+	height: 16px;
+	box-sizing: border-box;
+	background: var(--py-map-color, transparent);
+	border-radius: 50%;
+	border: 2px solid var(--py-map-color, var(--text-faint));
+	box-shadow: 0 0 0 1px var(--background-modifier-border);
+}
+.py-highlight-editor .py-highlight-color:is(:hover, [aria-expanded="true"])::before {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 3px;
+}
+.py-highlight-editor .py-map-palette button { min-height: 44px; height: auto; white-space: normal; overflow-wrap: anywhere; }
+
+/* Refleksion */
+.py-day-panel .py-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.py-day-panel .py-reflection-group, .py-day-panel .py-gratitude-reminder { --py-reflection-color: var(--color-pink); }
+.py-day-panel [data-reflection="wins"] { --py-reflection-color: var(--color-orange); }
+.py-day-panel [data-reflection="improvements"] { --py-reflection-color: var(--color-green); }
+.py-day-panel .py-reflection-group { padding-block: var(--size-4-3); }
+.py-day-panel .py-reflection-group + .py-reflection-group { border-top: 1px solid var(--background-modifier-border); }
+.py-day-panel .py-reflection-group:last-child { padding-bottom: 0; }
+.py-day-panel .py-reflection-group h3 {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	font-size: var(--font-text-size);
+	margin: 0 0 var(--size-4-2);
+	line-height: 1.4;
+}
+.py-day-panel .py-reflection-group h3 > span:first-child, .py-day-panel .py-gratitude-reminder > span:first-child {
+	display: flex;
+	color: var(--py-reflection-color);
+}
+.py-day-panel .py-reflection-dots { display: flex; gap: 5px; margin-inline-start: auto; }
+.py-day-panel .py-reflection-dots span { width: 7px; height: 7px; background: var(--background-modifier-border); border-radius: 50%; }
+.py-day-panel .py-reflection-dots .is-filled { background: var(--py-reflection-color); }
+.py-day-panel .py-reflection-field { display: flex; gap: var(--size-4-1); align-items: center; }
+.py-day-panel .py-reflection-field input { min-width: 0; flex: 1; height: 44px; font-size: var(--font-ui-medium); }
+.py-day-panel .py-reflection-field button { width: 44px; height: 44px; padding: 0; box-shadow: none; background: none; color: var(--text-muted); }
+.py-day-panel .py-reflection-field button:disabled { opacity: 0.5; }
+.py-day-panel .py-reflection-field button:hover { background: var(--background-modifier-hover); }
+.py-day-panel .py-reflection-field button.py-reflection-save:enabled { color: var(--text-on-accent); background: var(--interactive-accent); }
+.py-day-panel button.py-reflection-item, .py-day-panel button.py-gratitude-reminder {
+	display: flex;
+	width: 100%;
+	min-height: 44px;
+	height: auto;
+	align-items: center;
+	justify-content: flex-start;
+	gap: var(--size-4-2);
+	padding: var(--size-4-1) var(--size-4-2);
+	background: none;
+	box-shadow: none;
+	color: var(--text-normal);
+	font-size: var(--font-ui-medium);
+	text-align: start;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.py-day-panel button.py-gratitude-reminder { background: color-mix(in srgb, var(--py-reflection-color) 8%, transparent); margin-bottom: var(--size-4-3); }
+.py-day-panel button:is(.py-reflection-item, .py-gratitude-reminder):hover { background: var(--background-modifier-hover); }
+.py-day-panel .py-reflection-tick {
+	display: grid;
+	place-items: center;
+	position: relative;
+	flex: 0 0 20px;
+	height: 20px;
+	color: var(--py-reflection-color);
+	border-radius: 50%;
+	background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.py-day-panel .py-reflection-tick svg { width: 14px; height: 14px; stroke-width: 3; }
+@media (prefers-reduced-motion: no-preference) {
+	.py-day-panel .is-saved .py-reflection-tick { animation: py-check 360ms ease-out; }
+	.py-day-panel .is-saved .py-reflection-tick::after {
+		content: "";
+		position: absolute;
+		width: 3px;
+		height: 3px;
+		border-radius: 50%;
+		box-shadow: 0 -15px, 13px -7px, 13px 7px, 0 15px, -13px 7px, -13px -7px;
+		animation: py-spark 460ms ease-out both;
+	}
+}
+@keyframes py-check {
+	0% { transform: scale(0.35) rotate(-18deg); }
+	45% { transform: scale(1.25) rotate(5deg); }
+	75% { transform: scale(0.94); }
+	100% { transform: scale(1); }
+}
+@keyframes py-spark {
+	0% { opacity: 0; transform: scale(0.4); }
+	30% { opacity: 1; }
+	100% { opacity: 0; transform: scale(1.45) rotate(18deg); }
+}
+@container (max-width: 420px) {
+	.py-day-panel .py-day-tools { gap: var(--size-4-1); }
+	.py-day-panel .py-switch { max-width: 100%; flex-wrap: wrap; }
+	.py-day-panel .py-switch button { padding-inline: var(--size-4-2); font-size: var(--font-ui-small); }
+	.py-day-overview .py-day-header > button { padding-inline: var(--size-4-2); font-size: var(--font-ui-small); }
+	.py-day-overview .py-day-panel .py-switch { width: 100%; }
+	.py-day-overview .py-day-panel .py-switch button { flex: 1; padding-inline: var(--size-4-1); }
+	.py-day-panel .py-reflection-group h3 { font-size: var(--font-ui-medium); gap: var(--size-4-1); }
+}
+
+/* Huskeliste */
+.py-task-view {
+	container-type: inline-size;
+	overflow-y: auto;
+	scroll-padding-top: 110px;
+	--py-task-tint: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
+	--py-task-border: 1px solid var(--background-modifier-border);
+}
+.py-task-view .py-task-page {
+	max-width: 1040px;
+	margin-inline: auto;
+	padding-block: var(--size-4-4) var(--size-4-12);
+	font-size: var(--font-ui-medium);
+	font-variant-numeric: tabular-nums;
+}
+.py-task-view .py-task-page [hidden], .py-task-view .py-task-short { display: none; }
+.py-task-view :is(button, input:not([type="checkbox"]), select), .py-day-panel button.py-task-expand {
+	min-height: 44px;
+	height: auto;
+	min-width: 0;
+	font-size: var(--font-ui-medium);
+}
+.py-task-view :is(button, input, select, a):focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
+.py-task-view :is(h1, h2, h3) { margin: 0; line-height: 1.3; }
+.py-task-view :is(.py-task-header, .py-task-brand, .py-task-date, .py-task-nav, .py-task-capture, .py-task-filters, .py-task-query) {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+.py-task-view .py-task-header { justify-content: space-between; flex-wrap: wrap; }
+.py-task-view .py-task-brand { gap: var(--size-4-3); }
+.py-task-view .py-task-brand > span, .py-task-view .py-task-empty > span {
+	display: grid;
+	place-items: center;
+	width: var(--size-4-12);
+	height: var(--size-4-12);
+	border-radius: var(--radius-l);
+	color: var(--text-accent);
+	background: var(--py-task-tint);
+	--icon-size: var(--size-4-6);
+}
+.py-task-view .py-task-brand h1 { font-size: var(--h2-size); letter-spacing: -0.02em; }
+.py-task-view .py-task-brand div span { font-size: var(--font-ui-small); color: var(--text-muted); }
+.py-task-view .py-task-date input { flex: 1; }
+.py-task-view .py-day-create { padding-inline: var(--size-4-4); }
+.py-task-view .py-task-nav {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	margin-block: var(--size-4-6);
+	padding: var(--size-4-2) var(--size-4-1);
+	background: var(--background-secondary);
+	border-radius: var(--radius-l);
+}
+.py-task-view .py-task-week { display: grid; flex: 1; min-width: 0; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--size-4-1); }
+.py-task-view button:is(.py-task-icon, .py-task-day), .py-task-view .py-task-side button,
+.py-task-view .py-task-results h3 button, .py-day-panel button.py-task-expand {
+	background: transparent;
+	color: var(--text-muted);
+	box-shadow: none;
+	border: 0;
+	padding: 0;
+	cursor: pointer;
+}
+.py-task-view button.py-task-icon { flex: none; width: 44px; }
+.py-task-view button.py-task-day {
+	flex-direction: column;
+	gap: var(--size-4-1);
+	border-radius: var(--radius-m);
+	padding: var(--size-4-2) 0;
+}
+.py-task-view button:is(.py-task-icon, .py-task-day):hover, .py-task-view .py-task-side button:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+.py-task-view .py-task-weekday, .py-task-view .py-task-load { font-size: var(--font-ui-small); }
+.py-task-view .py-task-weekday::first-letter, .py-task-view :is(h2, h3 button)::first-letter { text-transform: uppercase; }
+.py-task-view .py-task-day strong { font-size: var(--font-ui-large); color: var(--text-normal); line-height: 1.2; }
+.py-task-view .py-task-day[aria-current="date"] strong { color: var(--text-accent); }
+.py-task-view .py-task-load { display: block; height: 1.4em; line-height: 1.4; --icon-size: 1.3em; }
+.py-task-view .py-task-load svg { color: var(--color-green); }
+.py-task-view button.py-task-day[aria-pressed="true"] { background: var(--interactive-accent); color: var(--text-on-accent); }
+.py-task-view .py-task-day[aria-pressed="true"] :is(strong, svg) { color: inherit; }
+.py-task-view button.py-task-day.is-drop-target { outline: 2px dashed var(--interactive-accent); background: var(--py-task-tint); }
+.py-task-view .py-day-error { color: var(--text-error); }
+.py-task-view .py-task-layout { display: grid; grid-template-columns: minmax(180px, 23%) minmax(0, 1fr); gap: var(--size-4-8); }
+.py-task-view .py-task-side { border-inline-end: var(--py-task-border); padding-inline-end: var(--size-4-5); min-width: 0; }
+.py-task-view .py-task-side button {
+	width: 100%;
+	gap: var(--size-4-2);
+	justify-content: flex-start;
+	padding-inline: var(--size-4-2);
+	border-radius: var(--radius-m);
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+}
+.py-task-view .py-task-side button[aria-pressed="true"] { color: var(--text-accent); background: var(--py-task-tint); font-weight: var(--font-semibold); }
+.py-task-view .py-task-scopes, .py-task-view .py-task-colors { display: grid; gap: var(--size-4-1); grid-template-columns: minmax(0, 1fr); }
+.py-task-view .py-task-symbol { display: grid; place-items: center; flex: none; width: var(--size-4-5); --icon-size: var(--size-4-4); }
+.py-task-view .py-task-dot { background: var(--py-map-color, var(--text-faint)); width: 10px; height: 10px; border-radius: 50%; }
+.py-task-view .py-task-side button > span:nth-child(2) { white-space: normal; text-align: start; overflow-wrap: anywhere; }
+.py-task-view .py-task-total { margin-inline-start: auto; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.py-task-view .py-task-projects { margin-top: var(--size-4-4); border-top: var(--py-task-border); }
+.py-task-view .py-task-projects h3 { margin: var(--size-4-5) var(--size-4-2) var(--size-4-2); color: var(--text-muted); font-size: var(--font-ui-small); }
+.py-task-view .py-day-panel { min-width: 0; }
+.py-task-view .py-task-heading h2 { font-size: var(--font-ui-large); }
+.py-task-view .py-task-heading { margin-block: var(--size-4-2) var(--size-4-4); }
+.py-task-view .py-task-progress { margin: var(--size-4-2) 0 0; }
+.py-task-view .py-task-capture:not([hidden]) {
+	padding: var(--size-4-1);
+	border-radius: var(--radius-m);
+	border: var(--py-task-border);
+}
+.py-task-view .py-task-capture:focus-within { border-color: var(--interactive-accent); }
+.py-task-view :is(.py-task-capture, .py-task-query) input { flex: 1; width: 100%; background: transparent; box-shadow: none; border: 0; }
+.py-task-view .py-task-capture button { color: var(--text-accent); background: var(--py-task-tint); box-shadow: none; }
+.py-task-view .py-task-capture button:disabled { color: var(--text-muted); background: var(--background-secondary); }
+.py-task-view .py-task-capture select { max-width: 34%; font-size: var(--font-ui-small); box-shadow: none; background-color: var(--background-secondary); }
+.py-task-view .py-task-results h3.py-task-group {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding: var(--size-4-2);
+	font-size: var(--font-ui-medium);
+	overflow-wrap: anywhere;
+}
+.py-task-view .py-task-group .py-task-dot { flex: none; }
+.py-task-view button.py-task-plan {
+	flex: none;
+	gap: var(--size-4-1);
+	--icon-size: var(--size-4-4);
+	padding-inline: var(--size-4-2);
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+	box-shadow: none;
+	background: transparent;
+}
+.py-task-view .py-task-plan > span:first-child { display: flex; }
+.py-task-view button.py-task-plan.is-undated { color: var(--text-accent); }
+.py-task-view button.py-task-plan:hover { background: var(--py-task-tint); }
+.py-task-view .py-task-filters { margin-block: var(--size-4-2); }
+.py-task-view .py-task-query { flex: 1; min-width: 0; color: var(--text-muted); gap: 0; --icon-size: var(--size-4-4); }
+.py-task-view .py-task-query > span { display: flex; padding-inline-start: var(--size-4-2); }
+.py-task-view .py-task-query input, .py-task-view .py-task-filters select { font-size: var(--font-ui-small); }
+.py-task-view .py-task-filters select { max-width: 50%; box-shadow: none; background-color: var(--background-secondary); }
+.py-task-view .py-task-results h3 button {
+	display: block;
+	text-align: start;
+	font-weight: var(--font-semibold);
+	font-size: var(--font-ui-small);
+	color: var(--text-accent);
+}
+.py-task-view .py-task-results h3 button:hover, .py-day-panel button.py-task-expand:hover { text-decoration: underline; }
+.py-task-view .py-task-results h3:not(:first-child) { margin-top: var(--size-4-4); }
+.py-task-view .py-task-results .py-task { cursor: grab; }
+.py-task-view .py-task-results .py-task.is-dragging { opacity: 0.45; }
+.py-task-view .py-task-results .py-task-check { border-inline-start: 0; }
+.py-task-view .py-task-results .py-task-details { overflow-wrap: anywhere; }
+.py-task-view .py-task-results button.py-day-item-title { min-height: 44px; }
+.py-task-view .py-task-results .py-day-muted { margin-top: calc(-1 * var(--size-4-1)); }
+.py-task-view .py-task-project {
+	background: color-mix(in srgb, var(--py-map-color, var(--text-muted)) 17%, transparent);
+	padding: var(--size-4-1) var(--size-4-2);
+	border-radius: var(--radius-s);
+	font-size: var(--font-ui-smaller);
+	max-width: 24%;
+	overflow-wrap: anywhere;
+}
+.py-task-view .py-task-results .py-location { max-width: 22%; overflow-wrap: anywhere; }
+.py-task-view .py-task-empty { padding-block: var(--size-4-8); text-align: center; color: var(--text-muted); border-top: var(--py-task-border); }
+.py-task-view .py-task-empty > span { margin-inline: auto; }
+.py-day-panel button.py-task-expand { color: var(--text-accent); font-size: var(--font-ui-small); }
+
+@container (max-width: 750px) {
+	.py-task-view .py-task-layout { grid-template-columns: minmax(0, 1fr); gap: var(--size-4-2); }
+	.py-task-view .py-task-side { padding: 0; border: none; }
+	.py-task-view .py-task-nav { margin-block: var(--size-4-3); gap: 0; }
+	.py-task-view .py-task-scopes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	.py-task-view .py-task-scopes button:nth-child(-n+2) { grid-column: span 2; }
+	.py-task-view .py-task-projects { margin-top: var(--size-4-2); }
+	.py-task-view .py-task-projects h3 { display: none; }
+	.py-task-view .py-task-colors { display: flex; overflow-x: auto; padding-block: var(--size-4-1); }
+	.py-task-view .py-task-colors button { flex: none; width: auto; max-width: 75%; }
+	.py-task-view .py-task-colors .py-task-total { display: none; }
+}
+@container (max-width: 600px) {
+	.py-task-view .py-task-page { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px; padding-top: 0; }
+	.py-task-view .py-task-header, .py-task-view .py-task-nav { display: contents; }
+	.py-task-view .py-task-nav button.py-task-icon { grid-row: 1; align-self: center; }
+	.py-task-view .py-task-brand { grid-row: 1; }
+	.py-task-view :is(.py-task-brand > span, .py-task-load-label, .py-task-scopes .py-task-symbol, .py-task-long) { display: none; }
+	.py-task-view .py-task-short { display: inline; }
+	.py-task-view :is(.py-task-date, .py-task-week, .py-task-layout, .py-day-error) { grid-column: 1 / -1; }
+	.py-task-view .py-task-date { margin-block: var(--size-4-3); }
+	.py-task-view .py-task-week { overflow-x: auto; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 0; margin-bottom: var(--size-4-2); }
+	.py-task-view .py-task-day { background: var(--background-secondary); }
+	.py-task-view .py-task-day strong { font-size: var(--font-ui-medium); }
+	.py-task-view .py-task-day .py-task-load { font-size: var(--font-ui-smaller); }
+	.py-task-view .py-task-scopes button { gap: var(--size-4-1); padding-inline: var(--size-4-1); justify-content: center; }
+	.py-task-view .py-task-scopes .py-task-total {
+		margin-inline-start: 0;
+		padding-inline: var(--size-4-1);
+		border-radius: var(--radius-m);
+		background: var(--background-modifier-hover);
+		font-size: var(--font-ui-smaller);
+	}
+	.py-task-view .py-task-projects { margin-top: 0; }
+	.py-task-view .py-task-heading h2 { font-size: var(--font-ui-medium); }
+	.py-task-view .py-task-date button { padding-inline: var(--size-4-2); }
+	.py-task-view.is-overview .py-task-header { display: flex; grid-column: 1 / -1; margin-bottom: var(--size-4-2); }
+	.py-task-view.is-overview :is(.py-task-nav, .py-task-date > :not(.py-day-create), .py-task-brand div span) { display: none; }
+	.py-task-view.is-overview .py-task-date { margin-block: 0; }
+	.py-task-view.is-overview .py-task-brand > span { display: grid; }
+}
+@container (max-width: 540px) {
+	.py-task-view .py-task-capture { flex-wrap: wrap; }
+	.py-task-view .py-task-capture input { flex-basis: 60%; }
+	.py-task-view .py-task-capture select:not([hidden]) { flex: 1 1 50%; max-width: none; }
+	.py-task-view .py-task-results .py-task { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: var(--size-4-1); }
+	.py-task-view .py-task-results button.py-task-icon { grid-column: 3; grid-row: 1; }
+	.py-task-view .py-task-results :is(.py-task-project, .py-task-plan, .py-location) { grid-column: 2; justify-self: start; max-width: 100%; }
+	.py-task-view button.py-task-plan { padding-inline: 0; }
+}
+
+.py-day-panel .py-day-time-block,
+.py-day-panel .py-day-time-block button.py-day-item-title {
+	cursor: grab;
+	user-select: none;
+	touch-action: none;
+}
+.py-day-panel .py-day-time-block.is-dragging {
+	z-index: 5;
+	cursor: grabbing;
+	box-shadow: var(--shadow-s);
+	outline: 2px solid var(--interactive-accent);
+	min-height: 24px;
+	height: calc(var(--py-event-duration) / 60 * var(--py-hour-height) - 2px);
+}
+.py-day-panel .py-day-time-block.is-dragging::after {
+	content: attr(data-preview);
+	position: absolute;
+	inset: 0 0 auto;
+	padding: var(--size-2-1) var(--size-4-2);
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+	font-variant-numeric: tabular-nums;
+	font-weight: var(--font-semibold);
+	pointer-events: none;
+}
+
+/* Power Tracking */
+.py-tracking {
+	container-type: inline-size;
+	font-size: var(--font-ui-medium);
+	font-variant-numeric: tabular-nums;
+	color: var(--text-normal);
+	min-width: 0;
+}
+.py-day-panel .py-tracking { margin-top: var(--size-4-3); }
+.py-tracking :is(.py-track-tools, .py-track-nav, .py-track-controls),
+.py-track-settings .py-track-tools {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+.py-tracking .py-track-tools, .py-track-settings .py-track-tools {
+	flex-wrap: wrap;
+	justify-content: space-between;
+	margin-block: var(--size-4-2);
+}
+.py-tracking .py-track-tools:empty, .py-tracking .py-track-muted:empty { display: none; }
+.py-tracking .py-track-nav { margin-block: var(--size-4-2); }
+.py-tracking .py-track-nav :is(input, strong) { text-align: center; flex: 1; min-width: 0; }
+.py-tracking .py-track-nav button { min-width: 44px; }
+.py-tracking .py-track-muted { color: var(--text-muted); font-size: var(--font-ui-small); }
+:is(.py-tracking, .py-track-settings) :is(button, input:not([type="checkbox"]), select) {
+	min-height: 44px;
+	height: auto;
+	min-width: 0;
+	font-size: var(--font-ui-medium);
+}
+:is(.py-tracking, .py-track-settings) :is(button, input, textarea, select, [tabindex]):focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+}
+.py-tracking .py-track-options {
+	display: flex;
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+	padding: var(--size-2-1);
+	gap: var(--size-2-1);
+}
+.py-tracking .py-track-options button {
+	flex: 1;
+	padding: var(--size-4-1) var(--size-4-3);
+	border: none;
+	box-shadow: none;
+	background: transparent;
+	color: var(--text-muted);
+	white-space: normal;
+	line-height: 1.25;
+}
+.py-tracking .py-track-options button[aria-pressed="true"] { background: var(--interactive-accent); color: var(--text-on-accent); }
+.py-tracking .py-track-fields {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: var(--size-4-2) var(--size-4-3);
+	margin-top: var(--size-4-3);
+}
+.py-tracking .py-track-field {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: var(--size-4-1);
+	grid-column: span 3;
+	min-width: 0;
+}
+.py-tracking .py-track-label { font-weight: var(--font-medium); overflow-wrap: anywhere; }
+.py-tracking :is(.py-track-time, .py-track-sleep) { grid-column: span 2; }
+.py-tracking :is(.py-track-diet, .py-track-text) { grid-column: 1 / -1; }
+.py-tracking .py-track-field :is(input, textarea) { width: 100%; min-width: 0; }
+.py-tracking .py-track-field textarea { resize: vertical; font: inherit; }
+.py-tracking .py-track-sleep output {
+	display: flex;
+	align-items: center;
+	min-height: 44px;
+	justify-content: center;
+	background: var(--background-secondary);
+	border-radius: var(--radius-m);
+	font-weight: var(--font-semibold);
+}
+.py-tracking input[type="range"] { flex: 1; min-height: 0; height: 6px; margin: 0; touch-action: pan-y; }
+.py-tracking .py-track-percent input[type="number"] { width: 5em; }
+.py-tracking .is-unset { opacity: 0.45; }
+.modal.py-track-wide { width: 96vw; max-width: 96vw; max-height: 94vh; }
+.py-tracking .py-track-scroll {
+	max-height: 68vh;
+	overflow-y: auto;
+	border: 1px solid var(--background-modifier-border);
+	scrollbar-width: thin;
+	scrollbar-color: var(--background-modifier-border) transparent;
+}
+.py-tracking .py-track-scroll table {
+	border-collapse: separate;
+	border-spacing: 0;
+	table-layout: fixed;
+	font-size: var(--font-ui-small);
+	font-variant-numeric: tabular-nums;
+	width: 100%;
+	margin: 0;
+}
+.py-tracking .py-track-scroll :is(td, th) {
+	padding: var(--size-4-1);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	overflow: hidden;
+	text-align: center;
+	border: none;
+	border-bottom: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+}
+.py-tracking .py-track-scroll thead { position: sticky; top: 0; z-index: 2; }
+.py-tracking .py-track-scroll thead :is(th, td) { background: var(--background-secondary); font-weight: var(--font-semibold); }
+.py-tracking .py-track-scroll thead th { white-space: normal; overflow-wrap: anywhere; }
+.py-tracking .py-track-scroll tr > th:first-child { width: 8.5em; padding: 0; }
+.py-tracking .py-track-scroll th button { background: transparent; box-shadow: none; color: var(--link-color); width: 100%; padding-inline: var(--size-4-1); font-size: inherit; }
+.py-tracking .py-track-scroll td.is-yes { color: var(--text-success); }
+.py-tracking .py-track-scroll tbody tr:hover :is(td, th) { background: var(--background-modifier-hover); }
+.py-tracking .py-track-overview, .py-tracking .py-track-short { display: none; }
+.py-tracking .is-compact .py-track-short { display: inline; }
+.py-tracking .is-compact th span:has(+ .py-track-short) { display: none; }
+.py-tracking .is-compact td { white-space: normal; overflow-wrap: anywhere; }
+.py-tracking .py-track-scroll td.py-track-note { white-space: nowrap; }
+.py-tracking .is-stacked :is(.py-track-overview, table, tbody) { display: block; }
+.py-tracking .is-stacked :is(thead, td.py-track-muted) { display: none; }
+.py-tracking .is-stacked .py-track-scroll { max-height: none; }
+.py-tracking .is-stacked .py-track-scroll tr {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr));
+	align-items: center;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+.py-tracking .is-stacked .py-track-scroll tr > th:first-child { width: auto; grid-column: 1 / -1; border: 0; }
+.py-tracking .is-stacked th button { justify-content: flex-start; background: var(--background-secondary); padding-inline: var(--size-4-2); }
+.py-tracking .is-stacked .py-track-scroll td { border: 0; text-align: left; padding: var(--size-4-2); white-space: nowrap; max-height: none; }
+.py-tracking .is-stacked td::before { content: attr(data-label); display: block; font-size: var(--font-ui-smaller); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; }
+.py-tracking .py-track-overview summary { cursor: pointer; padding-block: var(--size-4-3); font-weight: var(--font-semibold); }
+.py-tracking .py-track-overview dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--size-4-2); margin: 0; }
+.py-tracking .py-track-overview dd { margin: 0; text-align: end; font-weight: var(--font-semibold); }
+@container (min-width: 860px) {
+	.py-tracking .py-track-top {
+		display: grid;
+		grid-template-columns: 1fr minmax(320px, 0.9fr) 1fr;
+		align-items: center;
+		gap: var(--size-4-3);
+	}
+	.py-tracking .py-track-top .py-track-tools { display: contents; }
+	.py-tracking .py-track-top .py-track-options { justify-self: start; }
+	.py-tracking .py-track-top .py-track-controls { grid-column: 3; justify-self: end; }
+	.py-tracking .py-track-top .py-track-nav { grid-column: 2; grid-row: 1; }
+	.py-tracking .py-track-scroll { max-height: max(45vh, calc(100vh - 190px)); }
+	.py-tracking .py-track-scroll tbody th button { min-height: 32px; }
+}
+.py-track-settings .py-track-config {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) 44px 44px;
+	gap: var(--size-4-1);
+	align-items: center;
+	margin-bottom: var(--size-4-1);
+}
+.py-track-settings .py-track-config input[type="text"] { width: 100%; }
+@container (max-width: 490px) {
+	.py-tracking .py-track-field { grid-column: 1 / -1; }
+	.py-tracking .py-track-time { grid-column: span 3; }
+	.py-tracking .py-track-yes { flex-direction: row; align-items: center; }
+	.py-tracking .py-track-yes button { min-width: 48px; }
+	.py-tracking .py-track-options button { padding-inline: var(--size-4-2); }
+	.py-tracking .py-track-nav { gap: var(--size-4-1); }
+}
+.py-tracking .py-track-tools .py-track-options button { flex: auto; min-width: 44px; }
+.py-tracking .py-track-save { min-height: 1.4em; }
+.py-tracking .py-track-field input[type="time"] { flex: 1; }
+.py-tracking .py-track-controls button { min-width: 44px; }
+@container (max-width: 355px) {
+	.py-tracking .py-track-time { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+	.py-tracking .py-track-time .py-track-controls { flex: 1; min-width: 165px; }
+}
+
+/* Projekter i Power Map */
+.py-project-manager { container-type: inline-size; }
+.py-project-manager .py-project-tools,
+.py-project-manager .py-project-head,
+.py-project-manager .py-project-actions {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+}
+.py-project-manager .py-project-tools {
+	justify-content: space-between;
+	gap: var(--size-4-2);
+	margin-bottom: var(--size-4-3);
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+.py-project-manager button { height: auto; min-height: 38px; }
+.py-project-manager button:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
+.py-project-manager .py-project-list {
+	max-height: 60vh;
+	overflow-y: auto;
+	scrollbar-width: thin;
+	overscroll-behavior: contain;
+	border-block: 1px solid var(--background-modifier-border);
+}
+.py-project-manager .py-project-row + .py-project-row { border-top: 1px solid var(--background-modifier-border); }
+.py-project-manager .py-project-row.is-expanded { background: var(--background-secondary); }
+.py-project-manager .py-project-row.is-target { box-shadow: inset 0 2px var(--interactive-accent); }
+.py-project-manager .py-project-row.is-target.is-after { box-shadow: inset 0 -2px var(--interactive-accent); }
+.py-project-manager .py-project-head { padding: var(--size-4-1); }
+.py-project-manager :is(.py-project-toggle, .py-project-arrow) {
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	min-height: 44px;
+	padding: var(--size-4-1);
+	gap: var(--size-4-2);
+	cursor: pointer;
+}
+.py-project-manager :is(.py-project-toggle, .py-project-arrow):enabled:hover { background: var(--background-modifier-hover); }
+.py-project-manager .py-project-toggle { flex: 1; min-width: 0; justify-content: flex-start; text-align: start; }
+.py-project-manager .py-project-arrow { flex: 0 0 40px; color: var(--text-muted); justify-content: center; }
+.py-project-manager .py-project-arrow:disabled { opacity: 0.25; cursor: default; }
+.py-project-manager .py-project-icon { display: flex; color: var(--text-muted); }
+.py-project-manager .py-project-color {
+	width: 16px;
+	height: 16px;
+	border-radius: var(--radius-s);
+	background: var(--py-map-color);
+	box-shadow: inset 0 0 0 1px var(--background-modifier-border);
+	flex: none;
+}
+.py-project-manager .py-project-name { display: grid; min-width: 0; gap: var(--size-2-1); font-weight: var(--font-medium); }
+.py-project-manager .py-project-name > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.py-project-manager .py-project-name small { color: var(--text-muted); font-weight: var(--font-normal); font-size: var(--font-ui-smaller); }
+.py-project-manager .py-project-actions { flex-wrap: wrap; gap: var(--size-4-2); padding: 0 var(--size-4-2) var(--size-4-3); }
+.py-project-manager .py-project-actions button { padding-inline: var(--size-4-2); font-size: var(--font-ui-small); }
+.py-project-manager .py-project-add { color: var(--text-accent); }
+@container (max-width: 390px) {
+	.py-project-manager .py-project-tools { flex-wrap: wrap; }
+	.py-project-manager .py-project-tools > button { width: 100%; }
+	.py-project-manager .py-project-actions button { flex: 1 1 auto; min-height: 44px; }
+}
+
+/* Projektfarver og læsevisninger fra tilknyttede kalendere. */
+.py-item-modal .py-project-links, .py-stream-row, .py-work-field, .py-work-list > div {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	flex-wrap: wrap;
+}
+.py-item-modal .py-project-links[hidden] { display: none; }
+.py-issues { display: grid; gap: var(--size-4-1); }
+.py-issues button { text-align: start; justify-content: flex-start; overflow-wrap: anywhere; height: auto; white-space: normal; }
+.py-item-modal .py-work-option { display: flex; flex-direction: row-reverse; align-items: center; gap: var(--size-4-2); }
+.py-item-modal .py-work-option input { width: auto; min-height: 0; flex: none; }
+.py-work-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(7em, 1fr)); gap: var(--size-4-2); }
+.py-work-counts > div { background: var(--background-secondary); border-radius: var(--radius-m); padding: var(--size-4-2); }
+.py-work-counts strong { display: block; font-size: var(--h2-size); }
+.py-work-list > div, .py-stream-plan > div, .py-work-field, .py-stream-row { padding-block: var(--size-4-2); }
+.py-work-list > div { justify-content: space-between; border-top: 1px solid var(--background-modifier-border); }
+.py-work-list > div > span { flex: 1 1 12em; font-size: var(--font-ui-small); }
+.py-item-modal .py-work-list .py-work-field { display: flex; padding: 0; font-size: 0; }
+.py-work-list .py-work-field select, .py-work-field select { font-size: var(--font-ui-medium); min-height: 40px; }
+.py-stream-row { border-inline-start: 4px solid var(--py-map-color); padding-inline-start: var(--size-4-2); margin-block: var(--size-4-2); }
+.py-stream-row a, .py-stream-plan > div { overflow-wrap: anywhere; }
+.py-power-map .py-map-day-heading { order: -2; }
+.py-power-map .py-project-badges { order: -1; display: grid; width: 100%; gap: 2px; min-height: 0; overflow: hidden; }
+.py-power-map .py-project-badges > span {
+	display: block;
+	background: var(--py-map-color, var(--background-secondary));
+	color: var(--py-map-text, var(--text-normal));
+	font-size: var(--font-ui-smaller);
+	padding-inline: var(--size-4-1);
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.py-power-map .py-badge-symbol { display: none; }
+.py-power-map .py-map-year-day { position: relative; }
+.py-power-map .py-map-year-day .py-project-badges { position: absolute; bottom: 0; display: flex; height: 3px; }
+.py-power-map .py-map-year-day .py-project-badges > span { flex: 1; }
+@container (max-width: 650px) {
+	.py-power-map .py-badge-symbol { display: inline; }
+	.py-power-map .py-badge-text { display: none; }
+	.py-power-map .py-project-badges { display: flex; flex: none; }
+	.py-power-map .py-project-badges > span { padding-inline: var(--size-2-1); }
+	.py-power-map .py-map-event-count { font-size: 0; }
+	.py-power-map .py-map-event-count::before { content: '◷ ' attr(data-count); font-size: var(--font-ui-smaller); }
 }

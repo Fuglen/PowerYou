@@ -1,16 +1,26 @@
+import { ProjectsModal } from './projects/settings';
+import { defaultColumns, parseColumns, type Column } from './tracking/model';
+import { trackingSettings } from './tracking/settings';
 import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
 import type PowerYouPlugin from './main';
 import { validateJournalFolder } from './data/paths';
 import { DEFAULT_COLORS, type MapColor, parseColors } from './power-map/colors';
-import { ColorsModal } from './power-map/color-settings';
 
-export interface PowerYouSettings { rootFolder: string; mapColors: MapColor[]; }
-export const DEFAULT_SETTINGS: PowerYouSettings = { rootFolder: 'PowerYou', mapColors: DEFAULT_COLORS };
+export interface PowerYouSettings { rootFolder: string; mapColors: MapColor[]; dailyQuote: boolean; columns: Column[]; trackMap: boolean; }
+export const DEFAULT_SETTINGS: PowerYouSettings = { rootFolder: 'PowerYou', mapColors: DEFAULT_COLORS, dailyQuote: false, columns: defaultColumns, trackMap: false };
 
 export function loadSettings(value: unknown): PowerYouSettings {
 	let rootFolder = DEFAULT_SETTINGS.rootFolder;
+	let dailyQuote = DEFAULT_SETTINGS.dailyQuote;
+	let columns = parseColumns(defaultColumns);
+	let trackMap = false;
 	let mapColors = parseColors(DEFAULT_COLORS);
 	if (value && typeof value === 'object') {
+		trackMap = 'trackMap' in value && value.trackMap === true;
+		if ('columns' in value) {
+			try { columns = parseColumns(value.columns); } catch { /* Keep the default layout. */ }
+		}
+		dailyQuote = 'dailyQuote' in value && value.dailyQuote === true;
 		try {
 			if ('rootFolder' in value && typeof value.rootFolder === 'string') rootFolder = validateJournalFolder(value.rootFolder);
 			else if ('journalFolder' in value && typeof value.journalFolder === 'string') {
@@ -22,7 +32,7 @@ export function loadSettings(value: unknown): PowerYouSettings {
 			try { mapColors = parseColors(value.mapColors); } catch { /* Bevar et gyldigt farvevalg ved beskadigede indstillinger. */ }
 		}
 	}
-	return { rootFolder, mapColors };
+	return { rootFolder, mapColors, dailyQuote, columns, trackMap };
 }
 
 export class PowerYouSettingTab extends PluginSettingTab {
@@ -32,7 +42,7 @@ export class PowerYouSettingTab extends PluginSettingTab {
 		this.containerEl.empty();
 		let folder = this.plugin.settings.rootFolder;
 		new Setting(this.containerEl).setName('PowerYou-mappe')
-			.setDesc('Journaler og månedens Power Map ligger sammen under år og måned. En anden rodmappe flytter ikke automatisk alle dine noter.')
+			.setDesc('Huskelisten ligger i rodmappen. Journaler og Power Map ligger under år og måned. En anden rodmappe flytter ikke automatisk dine noter.')
 			.addText(text => text.setValue(folder).onChange(value => { folder = value; }))
 			.addButton(button => button.setButtonText('Gem').onClick(() => {
 				let rootFolder: string;
@@ -43,8 +53,16 @@ export class PowerYouSettingTab extends PluginSettingTab {
 					new Notice('PowerYou-mappen er gemt.');
 				});
 			}));
-		new Setting(this.containerEl).setName('Farver i Power Map')
-			.setDesc('Vælg selv farverne, og giv dem navne efter, hvad de betyder.')
-			.addButton(button => button.setButtonText('Tilpas farver').onClick(() => new ColorsModal(this.app, this.plugin).open()));
+		new Setting(this.containerEl).setName('Dagens citat')
+			.setDesc('Hent et engelsk citat fra ZenQuotes i dagens journal. Tjenesten ser din IP-adresse. Ingen noter, filnavne eller datoer sendes.')
+			.addToggle(toggle => toggle.setValue(this.plugin.settings.dailyQuote).onChange(dailyQuote => {
+				this.plugin.run(() => this.plugin.saveSettings({ ...this.plugin.settings, dailyQuote }));
+			}));
+		new Setting(this.containerEl).setName('Lokation og mødelinks')
+			.setDesc('Adresser og links gemmes i dine noter. Når du åbner et link, deles destinationen med Google Maps eller mødetjenesten.');
+		new Setting(this.containerEl).setName('Projekter i Power Map')
+			.setDesc('Vælg navn, farve og rækkefølge. Tilføj integrationer til de projekter, der har brug for dem.')
+			.addButton(button => button.setButtonText('Tilpas projekter').onClick(() => new ProjectsModal(this.plugin).open()));
+		trackingSettings(this.containerEl, this.plugin);
 	}
 }

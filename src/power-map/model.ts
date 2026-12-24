@@ -1,26 +1,42 @@
+import type { Schedule } from '../tasks/recurrence';
+import { validateIssue, validateLocation } from './location';
 import { addDays, isDateKey } from '../data/dates';
 
 export type DayColor = string;
-export interface DayEvent { id: string; title: string; time: string; [key: string]: unknown; }
+export interface DayEvent { schedule?: Schedule; untimed?: boolean; id: string; title: string; time: string; endTime?: string; color?: DayColor; location?: string; issue?: string; done?: boolean; [key: string]: unknown; }
+// Older events with an empty time were checkable entries in Huskeliste.
+export const isLegacyTask = (event: DayEvent): boolean => !event.time && !event.untimed;
 export interface MapDay { title: string; color: DayColor; events: DayEvent[]; [key: string]: unknown; }
 export interface MapMonth { version: 1; days: Record<string, MapDay>; [key: string]: unknown; }
+export interface MapYear { version: 1; visions: Record<string, string>; [key: string]: unknown; }
 export type HighlightPatch = Partial<Pick<MapDay, 'title' | 'color'>>;
 export const emptyDay = (): MapDay => ({ title: '', color: 'none', events: [] });
 export const emptyMonth = (): MapMonth => ({ version: 1, days: {} });
+export const emptyYear = (): MapYear => ({ version: 1, visions: Object.create(null) as Record<string, string> });
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
+export const isColor = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/.test(value);
+export const isTime = (value: unknown): value is string => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 
 export function parseDay(value: unknown): MapDay {
 	if (!isRecord(value) || typeof value.title !== 'string' || value.title.length > 200 ||
-		typeof value.color !== 'string' || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(value.color) || !Array.isArray(value.events)) {
+		!isColor(value.color) || !Array.isArray(value.events)) {
 		throw new Error('En kalenderdag har ugyldige data. Kontrollér kalendernotens egenskaber.');
 	}
 	const events: DayEvent[] = value.events.map((event: unknown) => {
 		if (!isRecord(event) || typeof event.id !== 'string' || !event.id ||
 			typeof event.title !== 'string' || !event.title.trim() || event.title.length > 200 ||
-			typeof event.time !== 'string' || (event.time !== '' && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.time))) {
+			(event.time !== '' && !isTime(event.time)) || (event.untimed !== undefined && (event.untimed !== true || event.time !== ''))) {
 			throw new Error('En aftale har ugyldig tekst eller tidspunkt. Brug et tidspunkt som 09:30.');
 		}
+		if (event.endTime !== undefined && event.endTime !== '' &&
+			(!isTime(event.endTime) || !event.time || event.endTime <= event.time)) {
+			throw new Error('Aftalens sluttid skal ligge efter starttiden på samme dag.');
+		}
+		if (event.color !== undefined && !isColor(event.color)) throw new Error('En aftale har en ugyldig farve.');
+		validateLocation(event.location);
+		validateIssue(event.issue);
+		if (event.done !== undefined && typeof event.done !== 'boolean') throw new Error('Aftalens status er ugyldig.');
 		return { ...event } as DayEvent;
 	});
 	if (new Set(events.map(event => event.id)).size !== events.length) throw new Error('Aftalerne på en dag skal have forskellige id’er.');
@@ -38,6 +54,34 @@ export function parseMonth(value: unknown, month: string): MapMonth {
 		days[date] = parseDay(day);
 	}
 	return { ...value, version: 1, days };
+}
+
+export function parseYear(value: unknown): MapYear {
+	if (value === undefined) return emptyYear();
+	if (!isRecord(value) || value.version !== 1 || !isRecord(value.visions)) {
+		throw new Error('Årsoversigten har et ukendt eller ugyldigt format. Dine data er ikke ændret.');
+	}
+	const { visions } = emptyYear();
+	for (const [color, text] of Object.entries(value.visions)) {
+		if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(color) || color === 'none' || typeof text !== 'string' || text.length > 10000) {
+			throw new Error('En årlig vision har ugyldige data eller mere end 10.000 tegn.');
+		}
+		visions[color] = text;
+	}
+	return { ...value, version: 1, visions };
+}
+
+export function isoWeek(date: string): number {
+	if (!isDateKey(date)) throw new Error('Vælg en gyldig dato.');
+	const thursday = new Date(`${date}T00:00:00Z`);
+	thursday.setUTCDate(thursday.getUTCDate() + 3 - (thursday.getUTCDay() + 6) % 7);
+	const first = new Date(thursday);
+	first.setUTCMonth(0, 1);
+	return Math.ceil(((thursday.getTime() - first.getTime()) / 86400000 + 1) / 7);
+}
+
+export function yearMonths(year: string): string[] {
+	return Array.from({ length: 12 }, (_, index) => `${year}-${String(index + 1).padStart(2, '0')}`);
 }
 
 export function monthDates(date: string): string[] {
