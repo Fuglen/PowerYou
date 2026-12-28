@@ -2,6 +2,15 @@ import { parseTracking, type TrackingYear } from '../tracking/model';
 import { parseTasks, type TaskList } from '../tasks/model';
 import { isRecord, type MapMonth, type MapYear, parseMonth, parseYear } from './model';
 
+export const taskProperties = ['pip-tasks', 'power-you-tasks'] as const;
+
+function taskProperty(values: Record<string, unknown>) {
+	const [current, legacy] = taskProperties;
+	if (!(legacy in values)) return current;
+	if (current in values) throw new Error('Huskelisten har to opgavelister. Kontrollér filen, før du gemmer.');
+	return legacy;
+}
+
 interface YamlAdapter {
 	getFrontMatterInfo(this: void, content: string): { exists: boolean; frontmatter: string; contentStart: number };
 	parseYaml(this: void, content: string): unknown;
@@ -48,17 +57,19 @@ export function markdown({ getFrontMatterInfo, parseYaml, stringifyYaml }: YamlA
 	}
 
 	function readTasks(content: string): TaskList {
-		return parseTasks(frontmatter(content).values['power-you-tasks']);
+		const { values } = frontmatter(content);
+		return parseTasks(values[taskProperty(values)]);
 	}
 
 	function changeTasks(content: string, change: (data: TaskList) => void) {
 		const current = frontmatter(content);
-		const data = parseTasks(current.values['power-you-tasks']);
+		const property = taskProperty(current.values);
+		const data = parseTasks(current.values[property]);
 		change(data);
 		// Keep the dated array readable by versions that require a date on every entry.
 		const list = parseTasks(data);
 		const inbox = list.tasks.filter(task => !task.start);
-		current.values['power-you-tasks'] = inbox.length ? { ...list, tasks: list.tasks.filter(task => task.start), inbox } : list;
+		current.values[property] = inbox.length ? { ...list, tasks: list.tasks.filter(task => task.start), inbox } : list;
 		return serialize(content, current);
 	}
 

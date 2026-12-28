@@ -27,7 +27,7 @@ function environment() {
 	const contents = new Map();
 	const opened = [];
 	const leaves = [];
-	const settings = { rootFolder: 'PowerYou' };
+	const settings = { rootFolder: 'pip' };
 	const app = {
 		workspace: { getLeaf: () => ({ openFile: async file => { opened.push(file.path); } }), getLeavesOfType: () => leaves },
 		vault: {
@@ -60,28 +60,28 @@ test('date utilities validate dates and handle month, year and daylight-saving b
 
 test('each date has one Markdown file under the matching year and month', async () => {
 	const { store, files, contents } = environment();
-	assert.equal(store.path('2026-11-01'), 'PowerYou/2026/november/01. november - søndag.md');
+	assert.equal(store.path('2026-11-01'), 'pip/2026/november/01. november - søndag.md');
 	assert.equal(files.size, 0);
 	const [first, again] = await Promise.all([store.ensure('2026-11-01'), store.ensure('2026-11-01')]);
 	assert.equal(first, again);
 	assert.equal(contents.size, 1);
 	await store.ensure('2026-12-01');
 	await store.ensure('2027-01-01');
-	assert.ok(files.get('PowerYou/2026/november') instanceof api.TFolder);
-	assert.ok(files.get('PowerYou/2026/december') instanceof api.TFolder);
-	assert.ok(files.get('PowerYou/2027/januar') instanceof api.TFolder);
+	assert.ok(files.get('pip/2026/november') instanceof api.TFolder);
+	assert.ok(files.get('pip/2026/december') instanceof api.TFolder);
+	assert.ok(files.get('pip/2027/januar') instanceof api.TFolder);
 	assert.equal(store.dateForPath(first.path), '2026-11-01');
-	assert.equal(store.dateForPath('PowerYou/2026-11-01.md'), '2026-11-01');
-	assert.equal(store.dateForPath('PowerYou/2026/11/2026-11-01.md'), '2026-11-01');
-	assert.equal(store.dateForPath('PowerYou/2026/november/01. november - mandag.md'), null);
-	assert.equal(store.dateForPath('PowerYou/2026/oktober/01. november - søndag.md'), null);
-	assert.equal(store.dateForPath('PowerYou/2026/10/2026-11-01.md'), null);
-	assert.equal(store.dateForPath('PowerYou/2026/11/2026-11-01.txt'), null);
+	assert.equal(store.dateForPath('pip/2026-11-01.md'), '2026-11-01');
+	assert.equal(store.dateForPath('pip/2026/11/2026-11-01.md'), '2026-11-01');
+	assert.equal(store.dateForPath('pip/2026/november/01. november - mandag.md'), null);
+	assert.equal(store.dateForPath('pip/2026/oktober/01. november - søndag.md'), null);
+	assert.equal(store.dateForPath('pip/2026/10/2026-11-01.md'), null);
+	assert.equal(store.dateForPath('pip/2026/11/2026-11-01.txt'), null);
 	assert.equal(store.dateForPath('Elsewhere/2026/11/2026-11-01.md'), null);
 });
 
 test('the journal template has just one dated overview, with room for free notes', () => {
-	assert.equal(api.journalTemplate('2026-11-01'), '```power-you-day\n2026-11-01\n```\n\n');
+	assert.equal(api.journalTemplate('2026-11-01'), '```pip-day\n2026-11-01\n```\n\n');
 });
 
 test('opening an old standard journal replaces old links and adds one day overview', async () => {
@@ -105,13 +105,16 @@ test('migration removes only the standard top link and keeps a manually placed l
 	const date = '2026-11-01';
 	const properties = '---\r\ntags: [journal]\r\n---\r\n';
 	const link = api.powerMapLink(date);
+	assert.equal(link, '[🗺️ PowerMap](obsidian://pip-map?date=2026-11-01)');
+	const oldLink = '[🗺️ Power Map](obsidian://power-you-map?date=2026-11-01)';
 	const body = api.dayOverviewBlock(date).replaceAll('\n', '\r\n') + '\r\n\r\nMine noter\r\n' + link;
 	assert.equal(api.migrateJournal(properties + link + '\r\n\r\n' + body, date), properties + body);
+	assert.equal(api.migrateJournal(properties + oldLink + '\r\n\r\n' + body + oldLink, date), properties + body + oldLink);
 	assert.equal(api.migrateJournal(properties + body, date), properties + body);
 });
 
 test('both older journal formats move without changing their content or file identity', async () => {
-	for (const oldPath of ['PowerYou/2026-11-01.md', 'PowerYou/2026/11/2026-11-01.md']) {
+	for (const oldPath of ['pip/2026-11-01.md', 'pip/2026/11/2026-11-01.md']) {
 	const { store, files, contents } = environment();
 	const file = new api.TFile(oldPath);
 	const text = '---\npower-you:\n  sleep: 8\n---\nMine egne ord\n';
@@ -129,7 +132,7 @@ test('existing journals and duplicate dates are never overwritten or merged', as
 	const { store, files, contents } = environment();
 	const file = await store.ensure('2026-11-01');
 	contents.set(file.path, 'Min journal med egne overskrifter');
-	const oldPath = 'PowerYou/2026-11-01.md';
+	const oldPath = 'pip/2026-11-01.md';
 	files.set(oldPath, new api.TFile(oldPath)); contents.set(oldPath, 'En anden note');
 	assert.equal(await store.ensure('2026-11-01'), file);
 	assert.equal(contents.get(file.path), api.dayOverviewBlock('2026-11-01') + '\n\nMin journal med egne overskrifter');
@@ -140,9 +143,9 @@ test('path validation and a failed creation do not break later opens', async () 
 	const { store, files, opened } = environment();
 	for (const path of ['../Notes', '.obsidian/Notes', '/outside', 'C:\\Notes', 'Notes?']) assert.throws(() => api.validateJournalFolder(path));
 	assert.throws(() => store.path('2026-02-30'));
-	files.set('PowerYou/2026', new api.TFile('PowerYou/2026'));
+	files.set('pip/2026', new api.TFile('pip/2026'));
 	await assert.rejects(store.ensure('2026-11-01'));
-	files.delete('PowerYou/2026');
+	files.delete('pip/2026');
 	await store.open('2026-11-01');
 	assert.deepEqual(opened, [store.path('2026-11-01')]);
 	const separatePane = [];
@@ -156,7 +159,7 @@ test('queued creation retains the folder selected when the action began', async 
 	const pending = store.ensure('2026-11-01');
 	settings.rootFolder = 'Anden mappe';
 	await pending;
-	assert.equal(files.has('PowerYou/2026/november/01. november - søndag.md'), true);
+	assert.equal(files.has('pip/2026/november/01. november - søndag.md'), true);
 	assert.equal(files.has('Anden mappe/2026/november/01. november - søndag.md'), false);
 });
 
@@ -178,14 +181,14 @@ test('Danish month and weekday paths round-trip independently of the device loca
 });
 
 test('journals previously under Journal move to the shared root without losing content', async () => {
-	for (const old of ['PowerYou/Journal/2026/november/01. november - søndag.md', 'PowerYou/Journal/2026/11/2026-11-01.md', 'PowerYou/Journal/2026-11-01.md']) {
+	for (const old of ['pip/Journal/2026/november/01. november - søndag.md', 'pip/Journal/2026/11/2026-11-01.md', 'pip/Journal/2026-11-01.md']) {
 		const { store, files, contents } = environment();
 		const file = new api.TFile(old);
 		files.set(old, file); contents.set(old, '# Mine egne ord\n');
 		assert.equal(store.dateForPath(old), '2026-11-01');
 		const moved = await store.ensure('2026-11-01');
 		assert.equal(moved, file);
-		assert.equal(file.path, 'PowerYou/2026/november/01. november - søndag.md');
+		assert.equal(file.path, 'pip/2026/november/01. november - søndag.md');
 		assert.equal(contents.get(file.path), api.dayOverviewBlock('2026-11-01') + '\n\n# Mine egne ord\n');
 		assert.equal(files.has(old), false);
 	}
@@ -194,7 +197,7 @@ test('journals previously under Journal move to the shared root without losing c
 test('day overview migration is idempotent and preserves frontmatter, line endings and todos', () => {
 	const original = '---\r\ntags: [egen]\r\n---\r\n## Opgaver\r\n- [x] Bevar mig\r\n';
 	const next = api.migrateJournal(original, '2026-12-31');
-	assert.ok(next.startsWith('---\r\ntags: [egen]\r\n---\r\n```power-you-day\r\n2026-12-31\r\n```'));
+	assert.ok(next.startsWith('---\r\ntags: [egen]\r\n---\r\n```pip-day\r\n2026-12-31\r\n```'));
 	assert.ok(next.endsWith('## Opgaver\r\n- [x] Bevar mig\r\n'));
 	assert.equal(api.migrateJournal(next, '2026-12-31'), next);
 	const broken = '---\ntags: [egen]\nMin tekst';
@@ -230,6 +233,17 @@ const oldTemplate = [
 	'## Hvordan er det gået i dag?', '### Sejre', '- En god tur', '- ', '- ',
 	'### Forbedringer', '- ', '- Gå tidligere i seng', '- ', '',
 ].join('\n');
+
+test('pip opens and edits old journals in place without adding a second overview', () => {
+	const legacy = text => text.replace('pip-day', 'power-you-day');
+	const before = legacy(api.journalTemplate(date)) + 'Min note';
+	const after = legacy(api.dayOverviewBlock(date, answers)) + '\n\nMin note';
+	assert.equal(api.migrateJournal(before, date), before);
+	assert.equal(api.replaceReflections(before, date, empty, answers), after);
+	assert.equal(api.migrateJournal(after, date), after);
+	assert.equal(api.migrateJournal(legacy(oldTemplate), date), legacy(api.dayOverviewBlock(date, answers)) + '\n\n');
+	assert.throws(() => api.replaceReflections(before + '\n' + api.journalTemplate(date), date, empty, answers));
+});
 
 test('legacy answers move once into the journal block, retaining custom tasks, checked items and notes', () => {
 	const header = '---\r\ntags: [egen]\r\n---\r\n';
@@ -288,7 +302,7 @@ test('direct saves recognise an unmigrated template, blank source blocks and han
 	const { store, contents } = environment();
 	const file = await store.ensure(date);
 	contents.set(file.path, oldTemplate);
-	await assert.rejects(store.saveReflections(file.path, date, empty, answers), /PowerYou/);
+	await assert.rejects(store.saveReflections(file.path, date, empty, answers), /pip/);
 	assert.equal(contents.get(file.path), oldTemplate);
 	const untouched = oldTemplate.replace(/^- [^\[\n].*$/gm, '- ');
 	contents.set(file.path, untouched);
@@ -298,7 +312,7 @@ test('direct saves recognise an unmigrated template, blank source blocks and han
 		const custom = oldTemplate.replace('Morgenkaffe', text);
 		assert.equal(api.migrateJournal(custom, date), custom);
 	}
-	const blank = '```power-you-day\n```\n';
+	const blank = '```pip-day\n```\n';
 	assert.deepEqual(api.readReflections('', date), empty);
 	assert.equal(api.replaceReflections(blank, date, empty, answers), api.dayOverviewBlock(date, answers) + '\n');
 });

@@ -5,7 +5,7 @@ export function locationLink(parent: HTMLElement, value?: string, issue?: string
 	if (issue) {
 		validateIssue(issue);
 		const number = issue.split('/').pop() ?? '';
-		parent.createEl('a', { cls: 'py-location', text: '#' + number + ' ↗', attr: {
+		parent.createEl('a', { cls: 'pip-location', text: '#' + number + ' ↗', attr: {
 			href: issue, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Åbn issue #' + number + ' i Forgejo',
 		} });
 	}
@@ -17,9 +17,9 @@ export function locationLink(parent: HTMLElement, value?: string, issue?: string
 		(url.hostname === 'www.google.com' && url.pathname.startsWith('/maps')));
 	const href = url ? url.href : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(location)}&dir_action=navigate`;
 	const label = url ? map ? 'Åbn i Google Maps' : `Åbn mødelink på ${url.hostname}` : `Vis rute til ${location} i Google Maps`;
-	const link = parent.createEl('a', { cls: 'py-location', attr: {
+	const link = parent.createEl('a', { cls: 'pip-location', attr: {
 		href, target: '_blank', rel: 'noopener noreferrer', 'aria-label': label,
 	} });
 	link.createSpan({ text: url && !map ? 'Åbn møde ↗' : 'Vis rute ↗' });
-	link.createSpan({ text: url?.hostname ?? location, cls: 'py-location-detail' });
+	link.createSpan({ text: url?.hostname ?? location, cls: 'pip-location-detail' });
 }

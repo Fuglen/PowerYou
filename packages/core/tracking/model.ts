@@ -14,7 +14,7 @@ export const defaultColumns: Column[] = [
 	{ id: 'up', label: 'Stod op', kind: 'time' },
 	{ id: 'sleep', label: 'Søvnlængde', kind: 'sleep' },
 	{ id: 'mood', label: 'Morgenform', kind: 'percent' },
-	{ id: 'map', label: 'Set Power Map', kind: 'yes' },
+	{ id: 'map', label: 'Set PowerMap', kind: 'yes' },
 	{ id: 'book', label: 'Læst i en bog', kind: 'yes' },
 	{ id: 'workout', label: 'Trænet mindst 30 min.', kind: 'yes' },
 	{ id: 'diet', label: 'Kost', kind: 'diet' },

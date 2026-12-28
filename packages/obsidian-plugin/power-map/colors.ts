@@ -37,6 +37,6 @@ export function textColor(hex: string): string {
 export function applyColor(element: HTMLElement, color: MapColor | undefined): void {
 	if (!color) return;
 	// User-selected colors are runtime values; all layout remains in styles.css.
-	element.style.setProperty('--py-map-color', color.hex);
-	element.style.setProperty('--py-map-text', textColor(color.hex));
+	element.style.setProperty('--pip-map-color', color.hex);
+	element.style.setProperty('--pip-map-text', textColor(color.hex));
 }

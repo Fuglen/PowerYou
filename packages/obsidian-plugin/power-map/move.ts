@@ -1,9 +1,9 @@
 import { Component, Modal, Notice } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import type { PlannedItem } from './planning';
 import { isDateKey } from '../../core/data/dates';
 
-export async function moveItem(plugin: PowerYouPlugin, entry: PlannedItem, from: string, to: string, time?: string, end?: string): Promise<boolean> {
+export async function moveItem(plugin: PipPlugin, entry: PlannedItem, from: string, to: string, time?: string, end?: string): Promise<boolean> {
 	try {
 		await plugin.mapStore.moveItem(entry, from, to, time, end);
 		plugin.mapChanges.trigger('change');
@@ -17,19 +17,19 @@ export async function moveItem(plugin: PowerYouPlugin, entry: PlannedItem, from:
 export class MoveModal extends Modal {
 	private owner = new Component();
 
-	constructor(private plugin: PowerYouPlugin, private entry: PlannedItem, private from: string) { super(plugin.app); }
+	constructor(private plugin: PipPlugin, private entry: PlannedItem, private from: string) { super(plugin.app); }
 
 	onOpen(): void {
 		this.owner.load();
 		this.setTitle((this.from ? 'Flyt ' : 'Planlæg ') + this.entry.item.title);
 		const root = this.contentEl;
-		root.addClass('py-item-modal');
+		root.addClass('pip-item-modal');
 		const rule = this.entry.kind === 'task' ? this.entry.item : this.entry.item.schedule;
 		if (rule && rule.repeat !== 'once') root.createEl('p', { text: 'Kun denne forekomst flyttes.' });
 		const date = root.createEl('label', { text: 'Ny dato' }).createEl('input', { type: 'date',
 			attr: { 'aria-label': 'Ny dato', min: '0001-01-01', max: '9999-12-31' } });
 		date.value = this.from;
-		const actions = root.createDiv('py-item-actions');
+		const actions = root.createDiv('pip-item-actions');
 		const cancel = actions.createEl('button', { type: 'button', text: 'Annuller' });
 		const save = actions.createEl('button', { type: 'button', text: this.from ? 'Flyt' : 'Planlæg', cls: 'mod-cta' });
 		save.disabled = true;
@@ -53,7 +53,7 @@ export class MapDrag {
 	private source?: { entry: PlannedItem; date: string; row: HTMLElement };
 	private target?: HTMLElement;
 
-	constructor(private owner: Component, private plugin: PowerYouPlugin, private selecting: boolean) {
+	constructor(private owner: Component, private plugin: PipPlugin, private selecting: boolean) {
 		owner.register(() => this.reset());
 	}
 
@@ -66,7 +66,7 @@ export class MapDrag {
 			row.addClass('is-dragging');
 			if (event.dataTransfer) {
 				event.dataTransfer.effectAllowed = 'move';
-				event.dataTransfer.setData('application/x-power-you-item', 'move');
+				event.dataTransfer.setData('application/x-pip-item', 'move');
 			}
 		});
 		this.owner.registerDomEvent(row, 'dragend', () => this.reset());

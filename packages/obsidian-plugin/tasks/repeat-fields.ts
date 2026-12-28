@@ -18,11 +18,11 @@ export function repeatFields(root: HTMLElement, owner: Component, date: HTMLInpu
 	const preset = original?.weekdays?.join() === workdays.join() && !original.interval ? 'workdays'
 		: original?.interval || original?.weekdays ? 'custom' : original?.repeat ?? 'once';
 	const repeat = select(root, 'Gentagelse', { ...repeats, workdays: 'Alle hverdage (mandag til fredag)', custom: 'Tilpasset…' }, preset);
-	const custom = root.createDiv('py-item-fields');
+	const custom = root.createDiv('pip-item-fields');
 	const interval = number(custom, 'Gentag hver', original?.interval ?? 1);
 	const unit = select(custom, 'Enhed', { daily: 'Dag', weekly: 'Uge', monthly: 'Måned på dato', ordinal: 'Måned på ugedag', yearly: 'År' },
 		original && original.repeat !== 'once' ? original.repeat : 'weekly');
-	const group = root.createDiv({ cls: 'py-repeat-days', attr: { role: 'group', 'aria-label': 'Gentag på' } });
+	const group = root.createDiv({ cls: 'pip-repeat-days', attr: { role: 'group', 'aria-label': 'Gentag på' } });
 	const chosen = new Set(original?.weekdays ?? [weekday(date.value)]);
 	let edited = !!original?.weekdays;
 	const buttons = weekdays.map((name, day) => {
@@ -35,13 +35,13 @@ export function repeatFields(root: HTMLElement, owner: Component, date: HTMLInpu
 		});
 		return button;
 	});
-	const ending = root.createDiv('py-item-fields');
+	const ending = root.createDiv('pip-item-fields');
 	const ends = select(ending, 'Slutter', { never: 'Aldrig', until: 'Til og med', count: 'Efter' }, original?.until ? 'until' : original?.count ? 'count' : 'never');
 	const untilLabel = ending.createEl('label', { text: 'Slutdato' });
 	const until = untilLabel.createEl('input', { type: 'date', attr: { 'aria-label': 'Slutdato', max: '9999-12-31' } });
 	until.value = original?.until ?? '';
 	const count = number(ending, 'Forekomster', original?.count ?? 10);
-	const hint = root.createEl('p', { cls: 'py-item-hint', attr: { 'aria-live': 'polite' } });
+	const hint = root.createEl('p', { cls: 'pip-item-hint', attr: { 'aria-live': 'polite' } });
 	const read = (): Schedule => {
 		const mode = repeat.value;
 		const rule: Schedule = { start: date.value, repeat: (mode === 'custom' ? unit.value : mode === 'workdays' ? 'weekly' : mode) as Repeat };

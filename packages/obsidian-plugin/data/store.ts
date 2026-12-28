@@ -1,15 +1,15 @@
 import { type App, MarkdownView, normalizePath, TFile, type WorkspaceLeaf } from 'obsidian';
-import type { PowerYouSettings } from '../settings';
+import type { PipSettings } from '../settings';
 import { dateFromJournalPath, isDateKey, journalRelativePath, legacyRelativePaths } from '../../core/data/dates';
 import { ensureParentFolders, validateJournalFolder } from './paths';
-import { replaceReflections, type Reflections } from '../../core/data/reflections';
+import { dayBlocks, replaceReflections, type Reflections } from '../../core/data/reflections';
 import { journalTemplate, migrateJournal, migrateLists } from './template';
 
 // Live Preview shows the source whenever the caret is inside the fenced block.
 export async function revealOverview(view: MarkdownView): Promise<void> {
 	if (view.getMode() !== 'source') return;
 	const { editor } = view;
-	const block = /^```power-you-day[ \t]*\r?\n[\s\S]*?^```[ \t]*\r?$/m.exec(editor.getValue());
+	const block = dayBlocks(editor.getValue()).next().value;
 	if (!block) return;
 	const end = editor.offsetToPos(block.index + block[0].length).line;
 	const line = editor.getCursor().line;
@@ -23,7 +23,7 @@ export async function revealOverview(view: MarkdownView): Promise<void> {
 export class JournalStore {
 	private pending: Promise<unknown> = Promise.resolve();
 
-	constructor(private app: App, private getSettings: () => PowerYouSettings) {}
+	constructor(private app: App, private getSettings: () => PipSettings) {}
 
 	path(date: string): string {
 		if (!isDateKey(date)) throw new Error('Vælg en gyldig journaldato.');

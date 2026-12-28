@@ -1,14 +1,14 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: poweryou
+  name: pip
   namespace: argocd
 spec:
   project: fuglen
   source:
-    repoURL: https://github.com/Fuglen/PowerYou.git
+    repoURL: https://github.com/Fuglen/pip.git
     targetRevision: master
-    path: deploy/poweryou
+    path: deploy/pip
   destination:
     server: https://kubernetes.default.svc
     namespace: fuglen

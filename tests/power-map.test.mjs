@@ -53,7 +53,7 @@ function environment() {
 		const text = contents.get(file.path); files.delete(file.path); contents.delete(file.path);
 		file.path = path; files.set(path, file); contents.set(path, text);
 	} };
-	const store = new api.PowerMapStore(app, 'PowerYou');
+	const store = new api.PowerMapStore(app, 'pip');
 	function seed(month, data) { const file = new api.TFile(store.path(month)); files.set(file.path, file); contents.set(file.path, note(data)); return file; }
 	return { store, files, contents, leaves, seed };
 }
@@ -81,7 +81,7 @@ test('annual visions stay separate by year and project, preserve note content an
 	const { store, files, contents } = environment();
 	assert.deepEqual(await store.readYear('2026'), api.emptyYear());
 	assert.equal(files.size, 0);
-	assert.equal(store.yearPath('2026'), 'PowerYou/2026/Power Map.md');
+	assert.equal(store.yearPath('2026'), 'pip/2026/Power Map.md');
 	assert.equal(store.isMapPath(store.yearPath('2026')), true);
 	const file = new api.TFile(store.yearPath('2026'));
 	files.set(file.path, file);
@@ -260,7 +260,12 @@ test('an open month editor keeps unsaved text and only changes frontmatter', asy
 
 
 test('journal and map defaults share a root and old folder settings migrate safely', () => {
-	assert.equal(api.loadSettings(undefined).rootFolder, 'PowerYou');
+	assert.equal(api.loadSettings(undefined).rootFolder, 'pip');
+	const legacyVault = { getFolderByPath: path => path === 'PowerYou' ? new api.TFolder(path) : null };
+	assert.equal(api.loadSettings(null, legacyVault).rootFolder, 'PowerYou');
+	assert.equal(api.loadSettings({ rootFolder: 'PowerYou' }).rootFolder, 'PowerYou');
+	assert.equal(api.loadSettings({ rootFolder: 'Min mappe' }, legacyVault).rootFolder, 'Min mappe');
+	assert.equal(api.loadSettings(null, { getFolderByPath: path => new api.TFolder(path) }).rootFolder, 'pip');
 	assert.equal(api.loadSettings(undefined).dailyQuote, false);
 	assert.equal(api.loadSettings({ dailyQuote: 'true' }).dailyQuote, false);
 	assert.equal(api.loadSettings({ dailyQuote: true }).dailyQuote, true);
@@ -269,10 +274,10 @@ test('journal and map defaults share a root and old folder settings migrate safe
 	assert.equal(api.loadSettings({ journalFolder: 'Dagbøger' }).rootFolder, 'Dagbøger');
 	assert.equal(api.loadSettings({ rootFolder: 'Egne noter', journalFolder: 'PowerYou/Journal' }).rootFolder, 'Egne noter');
 	const { store } = environment();
-	assert.equal(store.path('2026-11'), 'PowerYou/2026/november/Power Map.md');
-	assert.equal(store.isMapPath('PowerYou/2026/november/Power Map.md'), true);
+	assert.equal(store.path('2026-11'), 'pip/2026/november/Power Map.md');
+	assert.equal(store.isMapPath('pip/2026/november/Power Map.md'), true);
 	assert.equal(store.isMapPath('PowerYou/Power Map/2026/november.md'), true);
-	assert.equal(store.isMapPath('PowerYou/2026/november/01. november - søndag.md'), false);
+	assert.equal(store.isMapPath('pip/2026/november/01. november - søndag.md'), false);
 });
 
 test('opening a legacy calendar moves it intact into the shared month folder without creating empty months', async () => {
@@ -333,7 +338,7 @@ test('one task note stores recurrence and independent checkmarks without creatin
 	const { store, contents } = environment();
 	assert.deepEqual(await store.readTasks(), []);
 	assert.equal(contents.size, 0);
-	const path = 'PowerYou/Huskeliste.md';
+	const path = 'pip/Huskeliste.md';
 	assert.ok(store.isMapPath(path));
 	const original = { ...task('daily'), location: 'Havnegade 1, København', extra: 7 };
 	await store.saveTask(original);
@@ -351,14 +356,21 @@ test('one task note stores recurrence and independent checkmarks without creatin
 	assert.equal(contents.size, 1);
 });
 
+test('a task note with both property names cannot silently hide or overwrite either list', () => {
+	const old = { version: 1, tasks: [task()] };
+	const mixed = note({ 'power-you-tasks': old, 'pip-tasks': { version: 1, tasks: [] } });
+	assert.throws(() => api.readTasks(mixed), /to opgavelister/);
+	assert.throws(() => api.changeTasks(mixed, () => assert.fail('unexpected write')), /to opgavelister/);
+});
+
 test('undated tasks stay outside the calendar and move atomically with their metadata and checkmark', async () => {
 	const { store, contents } = environment();
 	const date = '2027-01-03';
 	const draft = { ...task('once', ''), done: false, color: 'blue', location: 'Havnegade 4', issue: 'https://example.org/a/b/issues/2', extra: 7 };
 	await store.saveTask(draft);
 	await store.saveTask({ ...task(), id: 'dated' });
-	assert.deepEqual([...contents.keys()], ['PowerYou/Huskeliste.md']);
-	const stored = () => JSON.parse(api.getFrontMatterInfo(contents.get('PowerYou/Huskeliste.md')).frontmatter)['power-you-tasks'];
+	assert.deepEqual([...contents.keys()], ['pip/Huskeliste.md']);
+	const stored = () => JSON.parse(api.getFrontMatterInfo(contents.get('pip/Huskeliste.md')).frontmatter)['pip-tasks'];
 	assert.deepEqual(stored().tasks.map(t => t.id), ['dated']);
 	assert.deepEqual(stored().inbox, [draft]);
 	assert.deepEqual(api.tasksOn(await store.readTasks(), date), []);
@@ -428,7 +440,7 @@ test('task validation, concurrent writes and open editor preserve unrelated note
 		{ until: '2025-01-01' }, { completed: ['bad'] }, { skipped: [null] }, { location: 'javascript:alert(1)' },
 	]) await assert.rejects(store.saveTask({ ...task(), ...patch }));
 	assert.equal(files.size, 0);
-	const file = new api.TFile('PowerYou/Huskeliste.md');
+	const file = new api.TFile('pip/Huskeliste.md');
 	files.set(file.path, file);
 	const bad = note({ 'power-you-tasks': { version: 2, tasks: [] } });
 	contents.set(file.path, bad);
@@ -475,7 +487,7 @@ test('only canonical month, year and task storage notes are view destinations', 
 	}
 	assert.deepEqual(store.destination(store.yearPath('2026')), { kind: 'year', date: '2026-01-01' });
 	assert.equal(store.destination('Egne noter/Dagbog/Huskeliste.md').kind, 'tasks');
-	for (const path of ['PowerYou/Huskeliste.md', 'Egne noter/Dagbog/0000/Power Map.md', 'Egne noter/Dagbog/2027/may/Power Map.md',
+	for (const path of ['pip/Huskeliste.md', 'Egne noter/Dagbog/0000/Power Map.md', 'Egne noter/Dagbog/2027/may/Power Map.md',
 		'Egne noter/Dagbog/2027/maj/Min Power Map.md', 'Egne noter/Dagbog/2027/maj/ekstra/Power Map.md']) {
 		assert.equal(store.destination(path), null);
 	}
@@ -651,7 +663,7 @@ test('tracking fields preserve custom IDs, validate input types and include unan
 
 test('yearly tracking notes are lazy, preserve markdown and unrelated fields, and reject invalid or stale writes', async () => {
 	const { store, contents, files } = environment();
-	const date = '2026-12-31', path = 'PowerYou/2026/Power Tracking.md';
+	const date = '2026-12-31', path = 'pip/2026/Power Tracking.md';
 	assert.deepEqual(await store.readTracking('2026'), { version: 1, days: {} });
 	assert.equal(files.size, 0);
 	assert.equal(store.destination(path).kind, 'tracking');

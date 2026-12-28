@@ -25,19 +25,19 @@ export function weekStrip(parent: HTMLElement, owner: Component, agenda: Agenda,
 		const rows = agenda.rows.week.filter(row => row.date === date);
 		const count = remaining(rows);
 		const label = rows.length && !count ? 'Alle opgaver udført' : openTasksLabel(count);
-		const day = parent.createEl('button', { type: 'button', cls: 'py-task-day', attr: {
+		const day = parent.createEl('button', { type: 'button', cls: 'pip-task-day', attr: {
 			'data-task-date': date, 'data-day-focus': date, 'aria-pressed': String(date === agenda.date),
 			'aria-label': `${dayLabel(date)}, ${label}`,
 		} });
 		if (date === now) day.setAttribute('aria-current', 'date');
-		day.createSpan({ text: weekdays[weekday(date)]?.slice(0, 3), cls: 'py-task-weekday' });
+		day.createSpan({ text: weekdays[weekday(date)]?.slice(0, 3), cls: 'pip-task-weekday' });
 		day.createEl('strong', { text: String(Number(date.slice(8))) });
-		const status = day.createSpan({ cls: 'py-task-load' });
+		const status = day.createSpan({ cls: 'pip-task-load' });
 		if (!rows.length) status.setText('–');
 		else if (!count) setIcon(status, 'check-check');
 		else {
 			status.createSpan({ text: String(count) });
-			status.createSpan({ text: count === 1 ? ' åben' : ' åbne', cls: 'py-task-load-label' });
+			status.createSpan({ text: count === 1 ? ' åben' : ' åbne', cls: 'pip-task-load-label' });
 		}
 		owner.registerDomEvent(day, 'click', () => select(date));
 		owner.registerDomEvent(day, 'keydown', event => {
@@ -66,10 +66,10 @@ export function scopeMenu(parent: HTMLElement, owner: Component, agenda: Agenda,
 		const button = parent.createEl('button', { type: 'button', attr: {
 			'aria-pressed': String(scope === current), 'data-day-focus': scope, 'aria-label': `${label}, ${openTasksLabel(count)}`,
 		} });
-		setIcon(button.createSpan({ cls: 'py-task-symbol' }), icon);
-		button.createSpan({ text: label, cls: 'py-task-long' });
-		button.createSpan({ text: short, cls: 'py-task-short' });
-		button.createSpan({ cls: 'py-task-total', text: String(count) });
+		setIcon(button.createSpan({ cls: 'pip-task-symbol' }), icon);
+		button.createSpan({ text: label, cls: 'pip-task-long' });
+		button.createSpan({ text: short, cls: 'pip-task-short' });
+		button.createSpan({ cls: 'pip-task-total', text: String(count) });
 		owner.registerDomEvent(button, 'click', () => select(scope));
 	}
 }
@@ -85,7 +85,7 @@ export function projectName(colors: MapColor[], id: string): string {
 
 export function projectMenu(parent: HTMLElement, owner: Component, rows: TaskRow[], colors: MapColor[], current: string,
 	select: (color: string) => void): void {
-	const scroll = parent.querySelector<HTMLElement>('.py-task-colors')?.scrollLeft ?? 0;
+	const scroll = parent.querySelector<HTMLElement>('.pip-task-colors')?.scrollLeft ?? 0;
 	parent.empty();
 	const counts = new Map<string, number>();
 	for (const { entry, done } of rows) {
@@ -96,7 +96,7 @@ export function projectMenu(parent: HTMLElement, owner: Component, rows: TaskRow
 	if (parent.hidden) return;
 	if (current && !counts.has(current)) counts.set(current, 0);
 	parent.createEl('h3', { text: 'Projekter' });
-	const group = parent.createDiv({ cls: 'py-task-colors', attr: { role: 'group', 'aria-label': 'Filtrér efter projekt' } });
+	const group = parent.createDiv({ cls: 'pip-task-colors', attr: { role: 'group', 'aria-label': 'Filtrér efter projekt' } });
 	for (const id of ['', ...projectIds(colors, counts.keys())]) {
 		const count = counts.get(id) ?? remaining(rows);
 		const color = colors.find(color => color.id === id);
@@ -104,11 +104,11 @@ export function projectMenu(parent: HTMLElement, owner: Component, rows: TaskRow
 		const button = group.createEl('button', { type: 'button', attr: {
 			'aria-pressed': String(current === id), 'data-day-focus': 'project-' + id, 'aria-label': name + ', ' + openTasksLabel(count),
 		} });
-		const mark = button.createSpan({ cls: 'py-task-symbol' });
+		const mark = button.createSpan({ cls: 'pip-task-symbol' });
 		if (!id) setIcon(mark, 'layers');
-		else applyColor(mark.createSpan({ cls: 'py-task-dot' }), color);
+		else applyColor(mark.createSpan({ cls: 'pip-task-dot' }), color);
 		button.createSpan({ text: name });
-		button.createSpan({ cls: 'py-task-total', text: String(count) });
+		button.createSpan({ cls: 'pip-task-total', text: String(count) });
 		owner.registerDomEvent(button, 'click', () => select(id));
 	}
 	if (scroll) group.scrollLeft = scroll;

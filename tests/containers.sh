@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Isolated smoke test, no host ports, real note data or cluster required.
 set -euo pipefail
-name="py-smoke-$$"
-image=poweryou-mcp:local-test
-chart=deploy/poweryou
+name="pip-smoke-$$"
+image=pip-mcp:local-test
+chart=deploy/pip
 config=$(mktemp -d)
 cleanup() {
   docker rm -fv "$name-mcp" "$name-sync" "$name-db" >/dev/null 2>&1 || true
@@ -12,12 +12,12 @@ cleanup() {
   rm -f "$config"/{manifest,launch}
   rmdir "$config"
 }
-helm template poweryou "$chart" > "$config/manifest"
+helm template pip "$chart" > "$config/manifest"
 node --input-type=module -e '
   import { parseAllDocuments } from "yaml";
   import {readFileSync} from "node:fs";
   const docs = parseAllDocuments(readFileSync(process.argv[1],"utf8")).map(doc => doc.toJS());
-  const containers = docs.find(d=>d.kind==="Deployment" && d.metadata.name==="poweryou-mcp").spec.template.spec.containers;
+  const containers = docs.find(d=>d.kind==="Deployment" && d.metadata.name==="pip-mcp").spec.template.spec.containers;
   process.stdout.write(containers.find(c=>c.name==="livesync").args[0]);
 ' "$config/manifest" > "$config/launch"
 docker network create --internal "$name" >/dev/null
@@ -27,8 +27,8 @@ export ADMIN_PASSWORD=$(openssl rand -hex 24)
 export COUCHDB_PASSWORD=$ADMIN_PASSWORD
 export SYNC_PASSWORD=$(openssl rand -hex 24)
 export MCP_TOKEN=$(openssl rand -hex 24)
-export DATABASE=poweryou-test FOLDER=PowerYou
-docker run -d --name "$name-db" --network "$name" --network-alias poweryou-couchdb \
+export DATABASE=pip-test FOLDER=pip
+docker run -d --name "$name-db" --network "$name" --network-alias pip-couchdb \
   --user 5984:5984 --cap-drop ALL -e COUCHDB_USER=admin -e COUCHDB_PASSWORD \
   -v "$PWD/$chart/couch.ini:/opt/couchdb/etc/local.d/single.ini:ro" couchdb:3.5.1 >/dev/null
 docker run --network none --rm --user 0:0 -v "$name:/vault" "$image" node -e 'require("fs").chownSync("/vault",1000,1000)'
@@ -57,7 +57,7 @@ for i in {1..10}; do
   [[ "$(docker inspect -f '{{.State.Running}}' "$name-sync")" == true ]] || break
   sleep 3
   if docker run --rm --network "$name" -e SYNC_PASSWORD -e DATABASE "$image" node --input-type=module -e '
-    const r=await fetch("http://poweryou-couchdb:5984/"+process.env.DATABASE+"/_all_docs",{headers:{Authorization:"Basic "+Buffer.from("poweryou:"+process.env.SYNC_PASSWORD).toString("base64")}});
+    const r=await fetch("http://pip-couchdb:5984/"+process.env.DATABASE+"/_all_docs",{headers:{Authorization:"Basic "+Buffer.from("pip:"+process.env.SYNC_PASSWORD).toString("base64")}});
     if(!(await r.text()).toLowerCase().includes("huskeliste"))process.exit(1);
   '; then echo "MCP -> LiveSync -> CouchDB OK"; break; fi
 done
@@ -67,8 +67,8 @@ docker exec "$name-sync" sh -ec '
   mkdir "$LIVESYNC_DB_PATH"
   cli() { livesync-cli --settings /tmp/settings.json "$@"; }
   cli sync
-  cli cat PowerYou/Huskeliste.md | grep -q Testopgave
-  printf "%s\n" "---" "power-tracking:" "  version: 1" "  days:" "    2026-12-28:" "      mood: 81" "---" | cli put "PowerYou/2026/Power Tracking.md"
+  cli cat pip/Huskeliste.md | grep -q Testopgave
+  printf "%s\n" "---" "power-tracking:" "  version: 1" "  days:" "    2026-12-28:" "      mood: 81" "---" | cli put "pip/2026/Power Tracking.md"
   cli sync
 '
 for i in {1..15}; do

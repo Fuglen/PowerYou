@@ -53,7 +53,7 @@ export class TimelineDrag extends Component {
 				const bounds = this.viewport.getBoundingClientRect();
 				const canvas = this.canvas.getBoundingClientRect();
 				minutes = slot((y - canvas.top) / canvas.height * 1440 - grab, duration);
-				card.style.setProperty('--py-event-start', String(minutes));
+				card.style.setProperty('--pip-event-start', String(minutes));
 				card.setAttribute('data-preview', clockTime(minutes) + (duration ? '–' + clockTime(minutes + duration) : ''));
 				const delta = y < bounds.top + 28 ? -8 : y > bounds.bottom - 28 ? 8 : 0;
 				if (delta && y >= bounds.top && y <= bounds.bottom) {
@@ -71,7 +71,7 @@ export class TimelineDrag extends Component {
 				window.cancelAnimationFrame(frame);
 				card.toggleClass('is-dragging', false);
 				card.removeAttribute('data-preview');
-				card.style.setProperty('--py-event-start', String(start));
+				card.style.setProperty('--pip-event-start', String(start));
 				if (target.hasPointerCapture(pointer)) target.releasePointerCapture(pointer);
 			});
 			drag.registerDomEvent(card, 'pointermove', move => {

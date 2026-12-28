@@ -1,5 +1,5 @@
 import { type Component, Notice } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { applyColor, type MapColor } from './colors';
 import type { MapYear } from '../../core/power-map/model';
 
@@ -8,26 +8,26 @@ interface VisionDraft { text: string; original: string; saving: boolean; }
 export class YearProjects {
 	color?: string;
 	private drafts = new Map<string, VisionDraft>();
-	constructor(private plugin: PowerYouPlugin) {}
+	constructor(private plugin: PipPlugin) {}
 
 	render(parent: HTMLElement, owner: Component, year: string, data: MapYear, used: Set<string>): void {
-		const sidebar = parent.createEl('aside', { cls: 'py-map-year-sidebar', attr: { 'aria-label': `Årsplan ${year}` } });
-		const visions = sidebar.createEl('section', { cls: 'py-map-visions', attr: { 'aria-label': `Årlig vision ${year}` } });
+		const sidebar = parent.createEl('aside', { cls: 'pip-map-year-sidebar', attr: { 'aria-label': `Årsplan ${year}` } });
+		const visions = sidebar.createEl('section', { cls: 'pip-map-visions', attr: { 'aria-label': `Årlig vision ${year}` } });
 		visions.createEl('h3', { text: 'Årlig vision' });
-		const list = visions.createDiv('py-map-visions-list');
+		const list = visions.createDiv('pip-map-visions-list');
 		const colors = this.plugin.settings.mapColors.filter(color => !color.hidden || used.has(color.id) || data.visions[color.id] || this.drafts.get(this.draftKey(year, color.id))?.text);
 		for (const color of colors) this.project(list, owner, year, color, data.visions[color.id] ?? '');
-		const activity = sidebar.createEl('section', { cls: 'py-map-activity', attr: { 'aria-label': 'Aktivitet' } });
+		const activity = sidebar.createEl('section', { cls: 'pip-map-activity', attr: { 'aria-label': 'Aktivitet' } });
 		activity.createEl('h3', { text: 'Aktivitet' });
-		const actions = activity.createDiv('py-map-vision-tools');
+		const actions = activity.createDiv('pip-map-vision-tools');
 		const clear = actions.createEl('button', { text: 'Fjern farve', attr: { type: 'button', 'aria-label': 'Fjern farve', 'data-map-color': 'none', 'data-map-focus': 'clear-color' } });
 		owner.registerDomEvent(clear, 'click', () => this.choose(sidebar, 'none'));
-		const projects = activity.createDiv('py-map-projects');
+		const projects = activity.createDiv('pip-map-projects');
 		for (const color of colors) {
-			const project = projects.createEl('button', { cls: 'py-map-project', attr: {
+			const project = projects.createEl('button', { cls: 'pip-map-project', attr: {
 				type: 'button', 'aria-label': `Farvelæg med ${color.name}`, 'data-map-color': color.id, 'data-map-focus': `color:${color.id}`,
 			} });
-			const swatch = project.createSpan({ cls: 'py-map-swatch', attr: { 'aria-hidden': 'true' } });
+			const swatch = project.createSpan({ cls: 'pip-map-swatch', attr: { 'aria-hidden': 'true' } });
 			applyColor(swatch, color);
 			project.createSpan({ text: color.name });
 			owner.registerDomEvent(project, 'click', () => this.choose(sidebar, color.id));
@@ -56,13 +56,13 @@ export class YearProjects {
 			this.drafts.set(key, draft);
 		}
 		const current = draft;
-		const row = parent.createDiv('py-map-vision');
-		const header = row.createDiv('py-map-vision-header');
-		const label = header.createDiv('py-map-vision-label');
-		const swatch = label.createSpan({ cls: 'py-map-swatch', attr: { 'aria-hidden': 'true' } });
+		const row = parent.createDiv('pip-map-vision');
+		const header = row.createDiv('pip-map-vision-header');
+		const label = header.createDiv('pip-map-vision-label');
+		const swatch = label.createSpan({ cls: 'pip-map-swatch', attr: { 'aria-hidden': 'true' } });
 		applyColor(swatch, color);
 		label.createSpan({ text: color.name });
-		const actions = header.createDiv('py-map-vision-actions');
+		const actions = header.createDiv('pip-map-vision-actions');
 		const save = actions.createEl('button', { text: 'Gem', attr: {
 			type: 'button', 'aria-label': `Gem årlig vision for ${color.name}`, 'data-map-focus': `save-vision:${color.id}`,
 		} });
@@ -75,7 +75,7 @@ export class YearProjects {
 			this.drafts.delete(key);
 			this.plugin.mapChanges.trigger('change');
 		});
-		const input = row.createEl('textarea', { cls: 'py-map-vision-input', attr: {
+		const input = row.createEl('textarea', { cls: 'pip-map-vision-input', attr: {
 			'aria-label': `Årlig vision for ${color.name} i ${year}`, placeholder: 'Årlig vision…', maxlength: '10000',
 			'data-map-vision': color.id, 'data-map-focus': `vision:${color.id}`, rows: '2',
 		} });
@@ -93,7 +93,7 @@ export class YearProjects {
 		});
 	}
 
-	private async save(store: PowerYouPlugin['mapStore'], year: string, color: string, draft: VisionDraft, input: HTMLTextAreaElement, button: HTMLButtonElement): Promise<void> {
+	private async save(store: PipPlugin['mapStore'], year: string, color: string, draft: VisionDraft, input: HTMLTextAreaElement, button: HTMLButtonElement): Promise<void> {
 		if (draft.saving) return;
 		draft.saving = input.disabled = button.disabled = true;
 		try {

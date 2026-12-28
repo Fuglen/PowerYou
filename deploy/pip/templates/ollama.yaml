@@ -1,15 +1,15 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: poweryou-ollama
+  name: pip-ollama
 spec:
   replicas: 1
   strategy: { type: Recreate }
   selector:
-    matchLabels: { app: poweryou-ollama }
+    matchLabels: { app: pip-ollama }
   template:
     metadata:
-      labels: { app: poweryou-ollama }
+      labels: { app: pip-ollama }
     spec:
       automountServiceAccountToken: false
       nodeSelector: {{ .Values.nodeSelector | toJson }}
@@ -47,4 +47,4 @@ spec:
             - { name: data, mountPath: /data }
       volumes:
         - name: data
-          persistentVolumeClaim: { claimName: poweryou-ollama }
+          persistentVolumeClaim: { claimName: pip-ollama }

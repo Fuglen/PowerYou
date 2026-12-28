@@ -1,4 +1,4 @@
-name: PowerYou MCP
+name: pip MCP
 on:
   push:
     branches: [master]
@@ -21,8 +21,8 @@ jobs:
           npm ci
           npm run build:mcp
           npm test
-          helm lint deploy/poweryou
-          docker build -t poweryou-mcp:local-test -f packages/mcp-server/Dockerfile .
+          helm lint deploy/pip
+          docker build -t pip-mcp:local-test -f packages/mcp-server/Dockerfile .
           bash tests/containers.sh
       - if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         env:
@@ -30,7 +30,7 @@ jobs:
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           for tag in "$GITHUB_SHA" master; do
-            image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/poweryou-mcp:$tag"
-            docker tag poweryou-mcp:local-test "$image"
+            image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/pip-mcp:$tag"
+            docker tag pip-mcp:local-test "$image"
             docker push "$image"
           done

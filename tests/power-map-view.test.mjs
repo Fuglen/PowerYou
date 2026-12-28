@@ -143,7 +143,7 @@ async function calendar(state = {}) {
 	const app = { modalContent: () => document.body.createDiv(), workspace: { requestSaveLayout() {}, getLeaf: () => journalLeaf } };
 	const plugin = {
 		app,
-		settings: { rootFolder: 'PowerYou', columns: api.parseColumns(api.defaultColumns), mapColors: api.parseColors(api.DEFAULT_COLORS) },
+		settings: { rootFolder: 'pip', columns: api.parseColumns(api.defaultColumns), mapColors: api.parseColors(api.DEFAULT_COLORS) },
 		run(action) { void action().catch(error => api.notices.push(error.message)); },
 		saveSettings: async settings => { plugin.settings = settings; },
 		mapStore: {
@@ -215,9 +215,9 @@ async function openItem(p, date, title) {
 
 test('the month starts on Monday columns and days show a title plus timed appointments', async () => {
 	const p = await calendar();
-	assert.equal(p.root.all().filter(element => element.classes.has('py-map-blank')).length, 6);
+	assert.equal(p.root.all().filter(element => element.classes.has('pip-map-blank')).length, 6);
 	assert.equal(p.root.querySelectorAll('[data-map-date]').length, 30);
-	assert.ok(p.day('2026-11-01').classes.has('py-map-color-green'));
+	assert.ok(p.day('2026-11-01').classes.has('pip-map-color-green'));
 	assert.ok(p.day('2026-11-01').all().some(element => element.text === 'Ferie'));
 	assert.ok(p.day('2026-11-01').all().some(element => element.text === '18:00 Middag'));
 	p.day('2026-11-01').fire('click');
@@ -250,13 +250,13 @@ test('journal timeline shows only scheduled items and keeps its scroll position'
 	assert.ok(!root.all().some(element => element.text === 'Husk at ringe'));
 	assert.equal(button(root, 'Huskeliste').attributes['aria-label'], 'Huskeliste, 1 åben opgave');
 	const card = root.querySelector('[data-day-event="morning"]');
-	assert.equal(card.style.values['--py-map-color'], '#e06666');
-	assert.equal(card.style.values['--py-event-start'], '510');
-	assert.equal(card.style.values['--py-event-duration'], '60');
-	assert.equal(card.style.values['--py-event-columns'], '2');
+	assert.equal(card.style.values['--pip-map-color'], '#e06666');
+	assert.equal(card.style.values['--pip-event-start'], '510');
+	assert.equal(card.style.values['--pip-event-duration'], '60');
+	assert.equal(card.style.values['--pip-event-columns'], '2');
 	assert.ok(card.attributes['aria-label'].includes('Rød'));
 	assert.ok(card.children.some(element => element.text === '<b>Morgenmøde</b>'));
-	assert.equal(root.all().filter(element => element.classes.has('py-day-hour')).length, 24);
+	assert.equal(root.all().filter(element => element.classes.has('pip-day-hour')).length, 24);
 	const viewport = root.querySelector('[data-day-timeline]');
 	await flush();
 	assert.equal(viewport.scrollTop, 600); // One hour before the first appointment, at 80px/hour.
@@ -268,7 +268,7 @@ test('journal timeline shows only scheduled items and keeps its scroll position'
 	p.plugin.mapChanges.trigger('change'); await flush();
 	assert.equal(field(root, 'Dagens vigtigste').value, 'Nyeste titel');
 	assert.ok(root.all().some(element => element.attributes['aria-label']?.includes('Arbejde')));
-	assert.ok(root.all().some(element => element.style.values['--py-map-color'] === '#123456'));
+	assert.ok(root.all().some(element => element.style.values['--pip-map-color'] === '#123456'));
 	await flush();
 	assert.equal(root.querySelector('[data-day-timeline]').scrollTop, 123);
 	const edit = field(root, 'Dagens vigtigste');
@@ -286,18 +286,18 @@ test('the current-time line is visible only on today and its timer is cleaned up
 	const root = p.document.body.createDiv();
 	const overview = new api.DayOverview(root, p.plugin, api.today());
 	overview.onload(); await flush();
-	const marker = root.all().find(element => element.classes.has('py-day-now'));
+	const marker = root.all().find(element => element.classes.has('pip-day-now'));
 	assert.equal(marker.hidden, false);
 	assert.match(marker.attributes['aria-label'], /^Klokken er \d{2}:\d{2}$/);
 	const now = new Date();
-	assert.equal(marker.style.values['--py-now-minute'], String(now.getHours() * 60 + now.getMinutes()));
+	assert.equal(marker.style.values['--pip-now-minute'], String(now.getHours() * 60 + now.getMinutes()));
 	assert.equal(intervals.size, 1);
 	for (const callback of intervals.values()) callback();
 	overview.unload();
 	assert.equal(intervals.size, 0);
 	const historical = new api.DayOverview(root, p.plugin, '2000-01-01');
 	historical.onload(); await flush();
-	assert.equal(root.all().find(element => element.classes.has('py-day-now')).hidden, true);
+	assert.equal(root.all().find(element => element.classes.has('pip-day-now')).hidden, true);
 	historical.unload();
 	assert.equal(intervals.size, 0);
 	await p.view.onClose();
@@ -355,7 +355,7 @@ test('appointment colors can be edited and cleared without changing the day colo
 	modal.contentEl.all().find(element => element.tag === 'button' && element.text === 'Gem').fire('click'); await flush();
 	assert.equal(p.days['2026-11-01'].events[0].color, 'red');
 	assert.equal(p.days['2026-11-01'].color, 'green');
-	assert.ok(p.day('2026-11-01').all().some(element => element.classes.has('py-map-event') && element.style.values['--py-map-color'] === '#e06666'));
+	assert.ok(p.day('2026-11-01').all().some(element => element.classes.has('pip-map-event') && element.style.values['--pip-map-color'] === '#e06666'));
 	p.plugin.settings.mapColors.find(color => color.id === 'red').hidden = true;
 	modal = await openItem(p, '2026-11-01', 'Middag');
 	select = field(modal.contentEl, 'Aftalens farve');
@@ -415,10 +415,10 @@ test('date and title share a header with the configured color and readable text'
 	green.name = 'Ferie / fri'; green.hex = '#000000'; green.hidden = true;
 	p.plugin.settings.mapColors.find(color => color.id === 'blue').hidden = true;
 	await p.view.setState({ date: '2026-11-01' }, {});
-	const heading = p.day('2026-11-01').children.find(element => element.classes.has('py-map-day-heading'));
+	const heading = p.day('2026-11-01').children.find(element => element.classes.has('pip-map-day-heading'));
 	assert.deepEqual(heading.children.map(element => element.text), ['1', 'Ferie']);
-	assert.equal(heading.style.values['--py-map-color'], '#000000');
-	assert.equal(heading.style.values['--py-map-text'], '#ffffff');
+	assert.equal(heading.style.values['--pip-map-color'], '#000000');
+	assert.equal(heading.style.values['--pip-map-text'], '#ffffff');
 	assert.ok(p.root.all().some(element => element.text === 'Ferie / fri'));
 	assert.equal(p.root.all().some(element => element.text === 'Blå'), false);
 	p.day('2026-11-01').fire('click');
@@ -471,16 +471,16 @@ test('the project list edits and creates colors with stable ids, without asking 
 test('the annual view shows twelve compact month grids, colors only, and keeps its mode', async () => {
 	const p = await calendar({ mode: 'year' });
 	assert.equal(p.root.querySelectorAll('[data-map-date]').length, 365);
-	const months = p.root.all().filter(element => element.classes.has('py-map-year-month'));
+	const months = p.root.all().filter(element => element.classes.has('pip-map-year-month'));
 	assert.equal(months.length, 12);
 	for (const month of months) {
-		const weekdays = month.children.find(element => element.classes.has('py-map-year-weekdays'));
+		const weekdays = month.children.find(element => element.classes.has('pip-map-year-weekdays'));
 		assert.deepEqual(weekdays.children.map(element => element.text), ['Uge', 'Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn']);
-		const grid = month.children.find(element => element.classes.has('py-map-year-days'));
+		const grid = month.children.find(element => element.classes.has('pip-map-year-days'));
 		assert.equal(grid.children.length, 48);
 	}
 	const colored = p.day('2026-11-01');
-	assert.equal(colored.style.values['--py-map-color'], '#6aa84f');
+	assert.equal(colored.style.values['--pip-map-color'], '#6aa84f');
 	assert.equal(colored.all().some(element => element.text.includes('Ferie') || element.text.includes('Middag') || element.text.includes('aftaler')), false);
 	assert.doesNotMatch(colored.attributes['aria-label'], /Ferie|Middag|aftaler/);
 	assert.equal(p.view.getState().mode, 'year');
@@ -500,11 +500,11 @@ test('week numbers have a separate gutter aligned with Monday in both views', as
 	const p = await calendar();
 	for (const mode of ['month', 'year']) {
 		await p.view.setState({ date: '2026-11-01', mode }, {});
-		const grid = p.root.all().filter(el => el.classes.has(mode === 'month' ? 'py-map-grid' : 'py-map-year-days'))[mode === 'month' ? 0 : 10];
-		assert.deepEqual(grid.children.filter(el => el.classes.has('py-map-week-number')).map(el => el.text), ['44','45','46','47','48','49']);
+		const grid = p.root.all().filter(el => el.classes.has(mode === 'month' ? 'pip-map-grid' : 'pip-map-year-days'))[mode === 'month' ? 0 : 10];
+		assert.deepEqual(grid.children.filter(el => el.classes.has('pip-map-week-number')).map(el => el.text), ['44','45','46','47','48','49']);
 		assert.equal(grid.children[9], p.day('2026-11-02'));
 		for (const day of p.root.querySelectorAll('[data-map-date]')) {
-			assert.ok(!day.all().some(element => element.classes.has('py-map-week-number')));
+			assert.ok(!day.all().some(element => element.classes.has('pip-map-week-number')));
 			assert.match(day.attributes['aria-label'], /, uge \d+/);
 		}
 		assert.match(p.day('2026-11-02').attributes['aria-label'], /, uge 45\b/);
@@ -594,7 +594,7 @@ test('annual vision drafts stay with their root folder when the calendar store c
 	p.plugin.mapChanges.trigger('change'); await flush();
 	assert.equal(vision().value, 'Vision i den anden mappe');
 	vision().value = 'Kladde i den anden mappe'; vision().fire('input');
-	p.plugin.settings.rootFolder = 'PowerYou';
+	p.plugin.settings.rootFolder = 'pip';
 	p.plugin.mapStore = originalStore;
 	p.plugin.mapChanges.trigger('change'); await flush();
 	assert.equal(vision().value, 'Kladde i den første mappe');
@@ -788,7 +788,7 @@ test('date menus open the correct journal, list and creation form without select
 	const p = await calendar();
 	p.day('2026-11-02').fire('contextmenu');
 	assert.equal(p.journals.length, 0);
-	choose('Åbn journal');
+	choose('Åbn PowerJournal');
 	assert.deepEqual(p.journals, [{ date: '2026-11-02', leaf: p.journalLeaf }]);
 	p.button('Markér flere dage').fire('click'); await flush();
 	p.day('2026-11-03').fire('click');
@@ -867,7 +867,7 @@ test('copying a series uses the selected occurrence without repeating or carryin
 	const overview = new api.DayOverview(root, p.plugin, '2026-11-01');
 	overview.onload(); await flush();
 	button(root, 'Huskeliste').fire('click'); await flush();
-	root.all().find(el => el.classes.has('py-task')).fire('contextmenu');
+	root.all().find(el => el.classes.has('pip-task')).fire('contextmenu');
 	choose('Kopiér som enkeltopgave');
 	const form = api.modals.at(-1); form.onOpen();
 	button(form.contentEl, 'Gem').fire('click'); await flush();
@@ -952,7 +952,7 @@ test('the day title is a single editor with a colour button and stale edits are 
 		assert.equal(p.document.activeElement, button(container, 'Grøn'));
 		button(container, 'Blå').fire('click');
 		assert.equal(swatch.attributes['aria-expanded'], 'false');
-		assert.equal(swatch.style.values['--py-map-color'], '#6d9eeb');
+		assert.equal(swatch.style.values['--pip-map-color'], '#6d9eeb');
 		assert.equal(field(container, 'Gem dagens vigtigste').hidden, false);
 	}
 	fill(root, 'Dagens vigtigste', 'Familiebesøg');
@@ -970,7 +970,7 @@ test('the day title is a single editor with a colour button and stale edits are 
 });
 
 function journal(p, date = api.today()) {
-	const path = 'PowerYou/' + date + '.md';
+	const path = 'pip/' + date + '.md';
 	let entries = { gratitude: [], wins: [], improvements: [] };
 	const saved = [];
 	const storage = new Map();
@@ -1075,7 +1075,7 @@ test('one gratitude appears at a time for two hours and its timer follows the se
 	const { root, close } = open(source);
 	try {
 		await flush();
-		const reminder = root.all().find(el => el.classes.has('py-gratitude-reminder'));
+		const reminder = root.all().find(el => el.classes.has('pip-gratitude-reminder'));
 		const current = () => reminder.children.at(-1).text;
 		const advance = minutes => { now += minutes * 60_000; for (const tick of intervals.values()) tick(); };
 		assert.equal(reminder.hidden, false);
@@ -1274,7 +1274,7 @@ test('all projects and the inbox capture undated tasks, filter them and preserve
 	assert.equal(created.color, 'green');
 	assert.equal(created.done, false);
 	assert.ok(root.all().some(el => el.text === '3 åbne opgaver · 1 uden dato'));
-	assert.deepEqual(root.all().filter(el => el.classes.has('py-task-group')).map(el => el.children[1].text), ['Blå', 'Grøn', 'Rød']);
+	assert.deepEqual(root.all().filter(el => el.classes.has('pip-task-group')).map(el => el.children[1].text), ['Blå', 'Grøn', 'Rød']);
 	select('project-green');
 	assert.ok(button(root, 'Tjek cykel'));
 	assert.equal(button(root, 'Brev'), undefined);
@@ -1358,8 +1358,8 @@ test('storage notes only replace their own active Markdown leaf, with a raw file
 	const states = [];
 	const menu = new api.Menu();
 	const cleanups = [];
-	const file = new api.TFile('PowerYou/2026/marts/Power Map.md');
-	const other = new api.TFile('PowerYou/Unrelated.md');
+	const file = new api.TFile('pip/2026/marts/Power Map.md');
+	const other = new api.TFile('pip/Unrelated.md');
 	const leaf = {
 		setViewState: async state => states.push(state),
 		openFile: async target => events['file-open'](target),
@@ -1409,8 +1409,8 @@ test('file explorer waits for note contents and retries a view change ignored by
 	const p = await calendar();
 	const { plugin } = p;
 	const events = {}, cleanups = [], attempts = [];
-	const file = Object.assign(new api.TFile('PowerYou/2026/december/Power Map.md'), { stat: { size: 137 } });
-	const tasks = Object.assign(new api.TFile('PowerYou/Huskeliste.md'), { stat: { size: 176 } });
+	const file = Object.assign(new api.TFile('pip/2026/december/Power Map.md'), { stat: { size: 137 } });
+	const tasks = Object.assign(new api.TFile('pip/Huskeliste.md'), { stat: { size: 176 } });
 	let content = '';
 	const leaf = {
 		async setViewState(state) {
@@ -1444,10 +1444,17 @@ test('file explorer waits for note contents and retries a view change ignored by
 		content = '';
 		events['file-open'](tasks);
 		await flush();
-		content = '---\npower-you-tasks: {}\n---';
+		content = '---\npip-tasks: {}\n---';
 		await flush(); await flush();
 		assert.equal(leaf.view.type, api.TASK_VIEW);
 		assert.equal(attempts.length, 3);
+
+		leaf.view = markdown;
+		content = '---\npower-you-tasks: {}\n---';
+		events['file-open'](tasks);
+		await flush(); await flush();
+		assert.equal(leaf.view.type, api.TASK_VIEW);
+		assert.equal(attempts.length, 4);
 
 		leaf.view = markdown;
 		content = '';
@@ -1455,7 +1462,7 @@ test('file explorer waits for note contents and retries a view change ignored by
 		events['file-open'](null);
 		content = '---\npower-you-tasks: {}\n---';
 		await flush(); await flush();
-		assert.equal(attempts.length, 3, 'a pending open cannot take over a later tab');
+		assert.equal(attempts.length, 4, 'a pending open cannot take over a later tab');
 	} finally {
 		for (const cleanup of cleanups) cleanup();
 		await p.view.onClose();
@@ -1701,7 +1708,7 @@ test('tracking loads lazily in the journal and saves one-tap answers, overnight 
 	overview.unload(); await p.view.onClose();
 });
 
-test('custom fields keep their values when reordered or hidden, and Power Map automation respects no', async () => {
+test('custom fields keep their values when reordered or hidden, and PowerMap automation respects no', async () => {
 	const p = await calendar();
 	const today = api.today();
 	const data = { version: 1, days: { [today]: { map: false, book: true, 'custom-water': 2 } } };
@@ -1856,7 +1863,7 @@ test('tracking adapts to pane width and releases its observer on navigation', as
 		p.plugin.mapStore.readTracking = async () => ({ version: 1, days: { '2026-11-02': { mood: 75 } } });
 		const panel = new api.TrackingPanel(root, p.plugin, '2026-11-01', 'month');
 		panel.load(); await flush();
-		const report = root.all().find(el => el.classes.has('py-track-report'));
+		const report = root.all().find(el => el.classes.has('pip-track-report'));
 		observe([{ contentRect: { width: 390 } }]);
 		assert.ok(report.classes.has('is-stacked'));
 		assert.ok(report.all().some(e => e.attributes['data-label'] === 'Morgenform' && e.text === '75 %'));
@@ -1950,7 +1957,7 @@ test('arrows and dragging share one persisted order across project pickers, lege
 	assert.equal(api.requests.length, 0);
 	projects.close();
 	await p.view.setState({ date: '2026-11-01', mode: 'month' }, {});
-	assert.deepEqual(p.root.all().filter(e => e.classes.has('py-map-legend-row')).map(e => e.children[1].text).slice(0, 2), ['Grøn', 'Blå']);
+	assert.deepEqual(p.root.all().filter(e => e.classes.has('pip-map-legend-row')).map(e => e.children[1].text).slice(0, 2), ['Grøn', 'Blå']);
 	await p.view.setState({ date: '2026-11-01', mode: 'year' }, {});
 	assert.deepEqual(p.root.querySelectorAll('[data-map-vision]').slice(0, 2).map(e => e.attributes['data-map-vision']), ['green', 'blue']);
 	assert.deepEqual(p.root.querySelectorAll('[data-map-color]').slice(0, 3).map(e => e.attributes['data-map-color']), ['none', 'green', 'blue']);

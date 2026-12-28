@@ -45,7 +45,7 @@ export default defineConfig(
 	},
 	{
 		rules: {
-			'obsidianmd/ui/sentence-case': ['warn', { brands: ['Obsidian', 'PowerYou', 'Power Map', 'Power Tracking', 'Home Assistant', 'Health Connect', 'Google Maps', 'ZenQuotes', 'Forgejo', 'Outlook', 'Microsoft', 'Microsoft Graph', 'Twitch', 'Discord', 'Entra', 'Power Map-projekter'] }],
+			'obsidianmd/ui/sentence-case': ['warn', { brands: ['Obsidian', 'pip', 'PowerJournal', 'PowerMap', 'PowerTracking', 'Home Assistant', 'Health Connect', 'Google Maps', 'ZenQuotes', 'Forgejo', 'Outlook', 'Microsoft', 'Microsoft Graph', 'Twitch', 'Discord', 'Entra', 'PowerMap-projekter'] }],
 		},
 	},
 );

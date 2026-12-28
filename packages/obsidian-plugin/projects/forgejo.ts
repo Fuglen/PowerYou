@@ -70,12 +70,12 @@ export class IssuePicker extends Modal {
 		this.setTitle('Åbne issues · ' + this.color.name);
 		const root = this.contentEl;
 		this.owner.load();
-		root.addClass('py-item-modal');
+		root.addClass('pip-item-modal');
 		const search = root.createEl('label', { text: 'Søg i ' + repo }).createEl('input', { type: 'search',
 			attr: { placeholder: 'Søgeord', maxlength: 120, 'aria-label': 'Søg i Forgejo' } });
 		const submit = root.createEl('button', { type: 'button', text: 'Søg' });
-		const status = root.createDiv({ cls: 'py-item-hint', attr: { role: 'status' } });
-		const results = root.createDiv('py-issues');
+		const status = root.createDiv({ cls: 'pip-item-hint', attr: { role: 'status' } });
+		const results = root.createDiv('pip-issues');
 		const load = async (q: string, page: number) => {
 			const version = ++this.version;
 			if (this.rows) this.owner.removeChild(this.rows);

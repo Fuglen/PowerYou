@@ -1,5 +1,5 @@
 import { Component, Modal, Notice } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { addDays, isDateKey, today } from '../../core/data/dates';
 import { channelUrl, feedUrl, streamTime, type Stream } from './twitch';
 
@@ -29,13 +29,13 @@ export function shareSchedule(streams: Stream[], id: string, format: 'html' | 'd
 export class StreamPlanModal extends Modal {
 	private owner = new Component();
 	private content?: Component;
-	constructor(private plugin: PowerYouPlugin) { super(plugin.app); }
+	constructor(private plugin: PipPlugin) { super(plugin.app); }
 
 	onOpen(): void {
 		this.setTitle('Streamplan');
 		this.owner.load();
 		const root = this.contentEl;
-		root.addClass('py-item-modal');
+		root.addClass('pip-item-modal');
 		const colors = this.plugin.settings.mapColors.filter(c => c.twitch);
 		const project = root.createEl('select', { attr: { 'aria-label': 'Twitch-projekt' } });
 		for (const c of colors) project.createEl('option', { text: c.name, value: c.id });
@@ -44,7 +44,7 @@ export class StreamPlanModal extends Modal {
 		const from = root.createEl('label', { text: 'Vis syv dage fra' }).createEl('input', { type: 'date', attr: { 'aria-label': 'Startdato' } });
 		from.value = today();
 		const refresh = root.createEl('button', { type: 'button', text: 'Hent fra Twitch' });
-		const list = root.createDiv('py-stream-plan');
+		const list = root.createDiv('pip-stream-plan');
 		const render = () => {
 			const color = colors.find(c => c.id === project.value) ?? colors[0];
 			if (this.content) this.owner.removeChild(this.content);
@@ -63,7 +63,7 @@ export class StreamPlanModal extends Modal {
 				row.createEl('strong', { text: day.format(stream.start) + ' · ' + streamTime(stream) });
 				row.createDiv({ text: stream.title });
 			}
-			const actions = list.createDiv('py-item-actions');
+			const actions = list.createDiv('pip-item-actions');
 			const copy = (label: string, value: string) => {
 				const button = actions.createEl('button', { type: 'button', text: label });
 				owner.registerDomEvent(button, 'click', () => {
@@ -78,7 +78,7 @@ export class StreamPlanModal extends Modal {
 				copy('Kopiér HTML', shareSchedule(streams, id, 'html'));
 			}
 			copy('Kopiér kalenderlink', feedUrl(id));
-			list.createEl('p', { cls: 'py-item-hint', text: 'Kun offentlige Twitch-udsendelser. Tekst og HTML viser den valgte uge. Kalenderlinket følger ændringer på Twitch. Intet sendes automatisk.' });
+			list.createEl('p', { cls: 'pip-item-hint', text: 'Kun offentlige Twitch-udsendelser. Tekst og HTML viser den valgte uge. Kalenderlinket følger ændringer på Twitch. Intet sendes automatisk.' });
 		};
 		this.owner.registerDomEvent(from, 'change', render);
 		this.owner.registerDomEvent(project, 'change', render);

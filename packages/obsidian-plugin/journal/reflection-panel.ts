@@ -1,5 +1,5 @@
 import { Component, Notice, requireApiVersion, setIcon, type App } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { today } from '../../core/data/dates';
 import { headings, sections, type Reflections, type Section } from '../../core/data/reflections';
 
@@ -51,7 +51,7 @@ export class ReflectionPanel extends Component {
 	private groups!: HTMLElement;
 	initial = false;
 
-	constructor(private parent: HTMLElement, private plugin: PowerYouPlugin, private date: string,
+	constructor(private parent: HTMLElement, private plugin: PipPlugin, private date: string,
 		private entry: JournalEntry, private show: () => void, private back: HTMLButtonElement) { super(); }
 
 	onload(): void {
@@ -62,10 +62,10 @@ export class ReflectionPanel extends Component {
 		// Expire only the animation. A source change can remount the block more than once.
 		const last = editing?.saved;
 		const saved = last && Date.now() - last.at < 2000 ? last : undefined;
-		this.reminder = this.parent.createEl('button', { type: 'button', cls: 'py-gratitude-reminder' });
+		this.reminder = this.parent.createEl('button', { type: 'button', cls: 'pip-gratitude-reminder' });
 		this.registerDomEvent(this.reminder, 'click', this.show);
-		this.groups = this.parent.createDiv('py-reflections');
-		this.status = this.groups.createDiv({ cls: 'py-sr-only', attr: { role: 'status' } });
+		this.groups = this.parent.createDiv('pip-reflections');
+		this.status = this.groups.createDiv({ cls: 'pip-sr-only', attr: { role: 'status' } });
 		this.register(() => { this.closed = true; window.clearInterval(this.timer); });
 		this.render(saved);
 	}
@@ -113,18 +113,18 @@ export class ReflectionPanel extends Component {
 		for (const child of Array.from(this.groups.children)) if (child !== this.status) child.remove();
 		for (const section of sections) {
 			const items = this.entry.entries[section];
-			const group = this.groups.createDiv({ cls: 'py-reflection-group', attr: { 'data-reflection': section } });
+			const group = this.groups.createDiv({ cls: 'pip-reflection-group', attr: { 'data-reflection': section } });
 			const heading = group.createEl('h3');
 			setIcon(heading.createSpan({ attr: { 'aria-hidden': 'true' } }), icons[section]);
 			heading.createSpan({ text: headings[section] });
-			const dots = heading.createSpan({ cls: 'py-reflection-dots', attr: { 'aria-label': `${items.length} af 3`, role: 'img' } });
+			const dots = heading.createSpan({ cls: 'pip-reflection-dots', attr: { 'aria-label': `${items.length} af 3`, role: 'img' } });
 			for (let i = 0; i < 3; i++) dots.createSpan().toggleClass('is-filled', i < items.length);
 			const draft = this.drafts[section];
 			const index = draft?.index ?? items.length;
 			items.forEach((text, i) => {
 				if (index === i) return;
-				const row = group.createEl('button', { type: 'button', cls: 'py-reflection-item', attr: { 'aria-label': 'Redigér ' + text } });
-				const tick = row.createSpan({ cls: 'py-reflection-tick', attr: { 'aria-hidden': 'true' } });
+				const row = group.createEl('button', { type: 'button', cls: 'pip-reflection-item', attr: { 'aria-label': 'Redigér ' + text } });
+				const tick = row.createSpan({ cls: 'pip-reflection-tick', attr: { 'aria-hidden': 'true' } });
 				setIcon(tick, 'check');
 				row.createSpan({ text });
 				if (saved?.section === section && saved.index === i) row.addClass('is-saved');
@@ -145,12 +145,12 @@ export class ReflectionPanel extends Component {
 
 	private editor(owner: Component, group: HTMLElement, section: Section, index: number, text: string): HTMLInputElement {
 		const previous = this.entry.entries[section][index];
-		const row = group.createDiv('py-reflection-field');
+		const row = group.createDiv('pip-reflection-field');
 		const input = row.createEl('input', { type: 'text', attr: {
 			'aria-label': `${headings[section]} ${index + 1}`, placeholder: examples[section], enterkeyhint: 'done',
 		} });
 		input.value = text;
-		const save = row.createEl('button', { type: 'button', cls: 'py-reflection-save' });
+		const save = row.createEl('button', { type: 'button', cls: 'pip-reflection-save' });
 		const cancel = row.createEl('button', { type: 'button', attr: { 'aria-label': 'Annullér ændring' } });
 		setIcon(cancel, 'x');
 		const update = (): void => {

@@ -24,9 +24,9 @@ async function listen(t, server) {
 	return 'http://127.0.0.1:' + server.address().port;
 }
 async function fixture(t, options) {
-	const root = mkdtempSync(join(tmpdir(), 'poweryou-'));
+	const root = mkdtempSync(join(tmpdir(), 'pip-'));
 	t.after(() => rmSync(root, { recursive: true, force: true }));
-	const url = await listen(t, mod.exports.createPowerYouServer({ root, token, ...options }));
+	const url = await listen(t, mod.exports.createPipServer({ root, token, ...options }));
 	const client = new Client({ name: 'test', version: '1' });
 	await client.connect(new StreamableHTTPClientTransport(new URL(url + '/mcp'), { requestInit: { headers } }));
 	t.after(() => client.close());
@@ -47,6 +47,7 @@ test('MCP defaults to read-only, rejects missing auth and browser origins and li
 		res.end(JSON.stringify({message: { content: JSON.stringify({briefing: 'Godmorgen.'}) }}));
 	}));
 	const { url, root, client, run } = await fixture(t, { ollama, model: 'test' });
+	assert.equal(client.getServerVersion().name, 'pip');
 	assert.equal((await fetch(url + '/mcp')).status, 401);
 	assert.equal((await fetch(url + '/briefing', { method: 'POST' })).status, 401);
 	assert.equal((await fetch(url + '/mcp', { headers: {...headers, Origin: 'https://other.invalid'} })).status, 403);
@@ -57,7 +58,7 @@ test('MCP defaults to read-only, rejects missing auth and browser origins and li
 		{ id: 'internal-id', start: date, title: 'Ring', repeat: 'once', completed: [], time: '10:00' },
 		{ id: 'other-id', start: date, title: 'Allerede gjort', repeat: 'once', completed: [date], time: '' },
 	];
-	writeFileSync(join(root, 'Huskeliste.md'), '---\npower-you-tasks: ' + JSON.stringify({version: 1, tasks}) + '\n---\n# Private notes');
+	writeFileSync(join(root, 'Huskeliste.md'), '---\npip-tasks: ' + JSON.stringify({version: 1, tasks}) + '\n---\n# Private notes');
 	const response = await fetch(url + '/briefing', { method: 'POST', headers });
 	assert.equal(await response.text(), 'Godmorgen. Hvad er du taknemmelig for i dag?');
 	assert.equal(request.model, 'test');
@@ -70,6 +71,7 @@ test('MCP roundtrip with real files and SDK covers planned and undated tasks, mo
 	const taskFile = join(root, 'Huskeliste.md');
 	writeFileSync(taskFile, '---\r\nextra: hej\r\n---\r\n# Mine noter\r\n');
 	const { id } = await run('create_task', { title: 'Ring', project: 'job' });
+	assert.match(readFileSync(taskFile, 'utf8'), /^pip-tasks:/m);
 	// Date-like strings must also survive YAML readers that infer timestamps.
 	await run('create_task', { title: 'Planlæg', date });
 	assert.match(readFileSync(taskFile, 'utf8'), /start: "2026-12-28"/);
@@ -105,9 +107,12 @@ test('daily overview joins calendar, repeat rules and journal without exposing f
 	await run('add_reflection', { date, section: 'gratitude', text: 'Min private tekst' });
 	const month = join(root, '2026/december');
 	const journal = join(month, '28. december - mandag.md');
-	const body = readFileSync(journal, 'utf8') + 'Egne noter';
+	const current = readFileSync(journal, 'utf8');
+	assert.ok(current.startsWith('```pip-day\n'));
+	const body = current.replace('pip-day', 'power-you-day') + 'Egne noter';
 	writeFileSync(journal, body);
 	await run('add_reflection', { date, section: 'wins', text: 'En god dag' });
+	assert.ok(readFileSync(journal, 'utf8').startsWith('```power-you-day\n'));
 	assert.ok(readFileSync(journal, 'utf8').endsWith('Egne noter'));
 	const note = data => '---\n' + JSON.stringify(data) + '\n---\n';
 	writeFileSync(join(month, 'Power Map.md'), note({ 'power-map': { version: 1, days: {
@@ -117,6 +122,9 @@ test('daily overview joins calendar, repeat rules and journal without exposing f
 		{ id: 'serie', title: 'Læs', time: '', start: date, repeat: 'daily', completed: [] },
 	] } }));
 	await run('complete_task', { date, id: 'serie' });
+	const stored = readFileSync(join(root, 'Huskeliste.md'), 'utf8');
+	assert.match(stored, /^power-you-tasks:/m);
+	assert.doesNotMatch(stored, /^pip-tasks:/m);
 	const overview = await run('get_daily_overview', { date });
 	assert.equal(overview.focus, 'Læs');
 	assert.equal(overview.appointments[0].title, 'Møde');

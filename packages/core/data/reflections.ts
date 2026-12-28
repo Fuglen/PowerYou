@@ -2,6 +2,12 @@ export const sections = ['gratitude', 'wins', 'improvements'] as const;
 export type Section = typeof sections[number];
 export type Reflections = Record<Section, string[]>;
 
+// Keep the fence of an existing journal when editing it from either client.
+export const dayLanguages = ['pip-day', 'power-you-day'] as const;
+export const dayBlockStart = new RegExp('^```(?:' + dayLanguages.join('|') + ')[ \\t]*\\r?\\n', 'm');
+const dayBlock = new RegExp(dayBlockStart.source + '([\\s\\S]*?)^```[ \\t]*\\r?$', 'gm');
+export const dayBlocks = (content: string) => content.matchAll(dayBlock);
+
 export const headings = {
 	gratitude: 'I dag er jeg taknemmelig for',
 	wins: 'Sejre',
@@ -32,11 +38,11 @@ export function readReflections(source: string, date: string): Reflections | nul
 }
 
 export function replaceReflections(content: string, date: string, original: Reflections, next: Reflections): string {
-	const blocks = Array.from(content.matchAll(/^```power-you-day[ \t]*\r?\n([\s\S]*?)^```[ \t]*\r?$/gm));
+	const blocks = Array.from(dayBlocks(content));
 	const block = blocks[0];
 	if (blocks.length !== 1 || !block || block[1] === undefined ||
 		(block[1].replace(/\r\n/g, '\n').trim() || date) !== overviewSource(date, original)) {
-		throw new Error('Journalen er ændret. Åbn den igen gennem PowerYou, før du gemmer.');
+		throw new Error('Journalen er ændret. Åbn den igen gennem pip, før du gemmer.');
 	}
 	if (sections.some(key => next[key].length > 3 || next[key].some(text => !text.trim() || /[\r\n]/.test(text)))) {
 		throw new Error('Skriv én refleksion på hver linje.');
@@ -46,7 +52,9 @@ export function replaceReflections(content: string, date: string, original: Refl
 	return content.slice(0, start) + overviewSource(date, next).replace(/\n/g, newline) + newline + content.slice(start + block[1].length);
 }
 
-export const dayOverviewBlock = (date: string, entries?: Reflections): string => `\`\`\`power-you-day\n${overviewSource(date, entries)}\n\`\`\``;
+export function dayOverviewBlock(date: string, entries?: Reflections, language: typeof dayLanguages[number] = dayLanguages[0]): string {
+	return '```' + language + '\n' + overviewSource(date, entries) + '\n```';
+}
 
 export function journalTemplate(date: string): string {
 	return dayOverviewBlock(date) + '\n\n';

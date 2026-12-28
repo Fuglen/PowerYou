@@ -45,7 +45,7 @@ export function vault(directory: string) {
 		const file = path(relative);
 		const parent = join(file, '..');
 		mkdirSync(parent, { recursive: true });
-		const temp = join(parent, '.poweryou-' + randomUUID());
+		const temp = join(parent, '.pip-' + randomUUID());
 		writeFileSync(temp, next, { flag: 'wx', mode: 0o600 });
 		try {
 			if (read(relative) !== before) throw new Error('Concurrent change');
