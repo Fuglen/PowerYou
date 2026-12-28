@@ -1,6 +1,6 @@
 import { IssuePicker } from '../projects/forgejo';
 import { Component, Modal, Notice } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { isDateKey, today } from '../../core/data/dates';
 import { newId } from '../power-map/planning';
 import { dayLabel, isLegacyTask, type DayEvent } from '../../core/power-map/model';
@@ -24,7 +24,7 @@ export class ItemModal extends Modal {
 	private busy = false;
 	private deleting = false;
 
-	constructor(private plugin: PowerYouPlugin, private date: string, private entry: Entry,
+	constructor(private plugin: PipPlugin, private date: string, private entry: Entry,
 		private onSaved?: OnSaved) { super(plugin.app); }
 
 	openForDeletion(): void {
@@ -35,7 +35,7 @@ export class ItemModal extends Modal {
 	onOpen(): void {
 		this.owner.load();
 		const root = this.contentEl;
-		root.addClass('py-item-modal');
+		root.addClass('pip-item-modal');
 		root.setAttribute('lang', 'da');
 		const { item, preset } = this.entry;
 		if (this.deleting && item) {
@@ -49,33 +49,33 @@ export class ItemModal extends Modal {
 		const series = rule && rule.repeat !== 'once';
 		let kind = this.entry.kind;
 		this.setTitle(!item ? 'Opret' : series ? (task ? 'Redigér opgaveserie' : 'Redigér aftaleserie') : task ? 'Redigér opgave' : 'Redigér aftale');
-		const title = root.createEl('input', { cls: 'py-item-title', type: 'text',
+		const title = root.createEl('input', { cls: 'pip-item-title', type: 'text',
 			attr: { placeholder: 'Tilføj titel', 'aria-label': 'Titel', maxlength: '200' } });
 		title.value = item?.title ?? preset?.title ?? '';
-		const modes = root.createDiv({ cls: 'py-switch', attr: { role: 'group', 'aria-label': 'Type' } });
+		const modes = root.createDiv({ cls: 'pip-switch', attr: { role: 'group', 'aria-label': 'Type' } });
 		modes.hidden = !!item;
 		const appointment = modes.createEl('button', { text: 'Aftale', type: 'button' });
 		const todo = modes.createEl('button', { text: 'Opgave', type: 'button' });
-		if (series) root.createEl('p', { cls: 'py-item-hint', text: task ? 'Ændringer gælder hele serien. Hver dag har sin egen afkrydsning.' : 'Ændringer gælder hele serien.' });
+		if (series) root.createEl('p', { cls: 'pip-item-hint', text: task ? 'Ændringer gælder hele serien. Hver dag har sin egen afkrydsning.' : 'Ændringer gælder hele serien.' });
 
-		const noDate = root.createEl('label', { cls: 'py-no-date' });
+		const noDate = root.createEl('label', { cls: 'pip-no-date' });
 		const undated = noDate.createEl('input', { type: 'checkbox', attr: { 'aria-label': 'Uden dato' } });
 		undated.checked = (task?.start ?? this.date) === '';
 		noDate.createSpan({ text: 'Uden dato' });
-		const when = root.createDiv('py-item-fields');
+		const when = root.createDiv('pip-item-fields');
 		const dateLabel = when.createEl('label');
 		const dateCaption = dateLabel.createSpan();
 		const date = dateLabel.createEl('input', { type: 'date', attr: { 'aria-label': 'Dato', min: '0001-01-01', max: '9999-12-31' } });
 		date.value = rule?.start || this.date || today();
 		date.disabled = !!event && !event.schedule;
-		const toggleTime = when.createEl('button', { type: 'button', cls: 'py-toggle-time' });
+		const toggleTime = when.createEl('button', { type: 'button', cls: 'pip-toggle-time' });
 		const optional = !!this.entry.deferTime || !!event?.untimed;
 		let hasTime = !optional;
 		toggleTime.hidden = !optional;
 		const startLabel = when.createEl('label');
 		const startCaption = startLabel.createSpan();
 		const time = startLabel.createEl('select');
-		const endLabel = when.createEl('label', { text: 'Til', cls: 'py-end-time' });
+		const endLabel = when.createEl('label', { text: 'Til', cls: 'pip-end-time' });
 		const end = endLabel.createEl('select', { attr: { 'aria-label': 'Aftalens sluttid' } });
 		const colorLabel = root.createEl('label', { text: 'Farve' });
 		const color = colorLabel.createEl('select', { attr: { 'aria-label': 'Aftalens farve' } });
@@ -89,7 +89,7 @@ export class ItemModal extends Modal {
 		color.value = selected;
 
 		let issue = item?.issue ?? preset?.issue;
-		const links = root.createDiv('py-project-links');
+		const links = root.createDiv('pip-project-links');
 		const pick = links.createEl('button', { type: 'button', text: 'Vælg issue' });
 		const current = links.createSpan();
 		const clear = links.createEl('button', { type: 'button', text: 'Fjern link' });
@@ -113,7 +113,7 @@ export class ItemModal extends Modal {
 		});
 		showLink();
 
-		const repetition = root.createDiv('py-item-repeat');
+		const repetition = root.createDiv('pip-item-repeat');
 		const readRule = repeatFields(repetition, this.owner, date, dateCaption, rule);
 		const times = { event: event && !event.untimed ? event.time : preset?.time || suggestedTime(this.date), task: task?.time ?? preset?.time ?? '' };
 		const showTimes = timeFields(this.owner, time, end, Object.values(times), event?.endTime ?? preset?.endTime ?? '');
@@ -150,7 +150,7 @@ export class ItemModal extends Modal {
 			type: 'text', attr: { 'aria-label': 'Lokation eller mødelink', placeholder: 'Adresse, sted eller mødelink', maxlength: '2048' },
 		});
 		location.value = item?.location ?? preset?.location ?? '';
-		const preview = root.createDiv('py-item-preview');
+		const preview = root.createDiv('pip-item-preview');
 		const updateLink = (): void => {
 			preview.empty();
 			try { locationLink(preview, location.value); }
@@ -159,7 +159,7 @@ export class ItemModal extends Modal {
 		this.owner.registerDomEvent(location, 'input', updateLink);
 		updateLink();
 
-		const actions = root.createDiv('py-item-actions');
+		const actions = root.createDiv('pip-item-actions');
 		if (item) this.deleteActions(actions);
 		const cancel = actions.createEl('button', { text: 'Annuller', type: 'button' });
 		this.owner.registerDomEvent(cancel, 'click', () => this.close());
@@ -205,7 +205,7 @@ export class ItemModal extends Modal {
 	}
 
 	private deleteActions(actions: HTMLElement): void {
-		const remove = actions.createEl('button', { text: 'Slet', cls: 'py-item-delete', type: 'button' });
+		const remove = actions.createEl('button', { text: 'Slet', cls: 'pip-item-delete', type: 'button' });
 		this.owner.registerDomEvent(remove, 'click', () => {
 			actions.hidden = true;
 			this.confirmDelete(() => { actions.hidden = false; remove.focus(); });
@@ -214,7 +214,7 @@ export class ItemModal extends Modal {
 
 	private confirmDelete(cancel: () => void): void {
 		const entry = this.entry;
-		const confirm = this.contentEl.createDiv('py-item-actions');
+		const confirm = this.contentEl.createDiv('pip-item-actions');
 		const rule = entry.kind === 'task' ? entry.item : entry.item?.schedule;
 		const series = rule && rule.repeat !== 'once';
 		confirm.createEl('p', { text: series ? `Slet kun ${entry.kind === 'task' ? 'opgaven' : 'aftalen'} ${dayLabel(this.date)} eller hele serien?` : 'Slet denne post?' });

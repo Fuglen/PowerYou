@@ -1,5 +1,5 @@
 import { Component, Menu, Modal, Notice, setIcon } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { applyColor, type MapColor } from '../power-map/colors';
 import { ProjectEditor } from './editor';
 import { WorkSetup } from './work-ui';
@@ -12,14 +12,14 @@ export class ProjectsModal extends Modal {
 	private saving = false;
 	private closed = false;
 
-	constructor(private plugin: PowerYouPlugin) { super(plugin.app); }
+	constructor(private plugin: PipPlugin) { super(plugin.app); }
 
 	onOpen(): void {
 		this.owner.load();
-		this.setTitle('Projekter i Power Map');
+		this.setTitle('Projekter i PowerMap');
 		const root = this.contentEl;
-		root.addClass('py-project-manager');
-		const tools = root.createDiv('py-project-tools');
+		root.addClass('pip-project-manager');
+		const tools = root.createDiv('pip-project-tools');
 		tools.createSpan({ text: 'Træk et projekt, eller brug pilene.' });
 		const add = tools.createEl('button', { type: 'button', text: 'Tilføj projekt', cls: 'mod-cta' });
 		this.owner.registerDomEvent(add, 'click', () => {
@@ -27,7 +27,7 @@ export class ProjectsModal extends Modal {
 			if (this.plugin.settings.mapColors.length >= 32) { new Notice('Du kan have højst 32 projekter.'); return; }
 			new ProjectEditor(this.plugin, undefined, 'project', this.saved).open();
 		});
-		this.list = root.createDiv('py-project-list');
+		this.list = root.createDiv('pip-project-list');
 		let work = this.plugin.work?.color;
 		this.owner.registerEvent(this.plugin.mapChanges.on('work', () => {
 			if (work === this.plugin.work.color) return;
@@ -54,16 +54,16 @@ export class ProjectsModal extends Modal {
 		let active: HTMLButtonElement | undefined;
 		for (const [index, color] of colors.entries()) {
 			const open = this.expanded === color.id;
-			const row = this.list.createDiv('py-project-row');
+			const row = this.list.createDiv('pip-project-row');
 			row.toggleClass('is-expanded', open);
-			const heading = row.createDiv('py-project-head');
-			const toggle = heading.createEl('button', { type: 'button', cls: 'py-project-toggle', attr: {
+			const heading = row.createDiv('pip-project-head');
+			const toggle = heading.createEl('button', { type: 'button', cls: 'pip-project-toggle', attr: {
 				'aria-expanded': String(open), 'aria-label': 'Projekt ' + color.name,
 			} });
 			toggle.draggable = true;
-			setIcon(toggle.createSpan({ cls: 'py-project-icon' }), open ? 'chevron-down' : 'chevron-right');
-			applyColor(toggle.createSpan({ cls: 'py-project-color' }), color);
-			const name = toggle.createSpan('py-project-name');
+			setIcon(toggle.createSpan({ cls: 'pip-project-icon' }), open ? 'chevron-down' : 'chevron-right');
+			applyColor(toggle.createSpan({ cls: 'pip-project-color' }), color);
+			const name = toggle.createSpan('pip-project-name');
 			name.createSpan({ text: color.name });
 			const work = this.plugin.work?.color === color.id;
 			const labels = [color.hidden && 'Skjult', color.repo && 'Forgejo', color.twitch && 'Twitch',
@@ -77,7 +77,7 @@ export class ProjectsModal extends Modal {
 			});
 			for (const delta of [-1, 1]) {
 				const label = 'Flyt ' + color.name + (delta < 0 ? ' op' : ' ned');
-				const arrow = heading.createEl('button', { type: 'button', cls: 'py-project-arrow', attr: { 'aria-label': label, title: label } });
+				const arrow = heading.createEl('button', { type: 'button', cls: 'pip-project-arrow', attr: { 'aria-label': label, title: label } });
 				setIcon(arrow, delta < 0 ? 'arrow-up' : 'arrow-down');
 				arrow.disabled = !colors[index + delta];
 				if (focus === color.id && direction === delta && !arrow.disabled) active = arrow;
@@ -87,7 +87,7 @@ export class ProjectsModal extends Modal {
 				dragged = index;
 				if (event.dataTransfer) {
 					event.dataTransfer.effectAllowed = 'move';
-					event.dataTransfer.setData('application/x-power-you-project', 'move');
+					event.dataTransfer.setData('application/x-pip-project', 'move');
 				}
 			});
 			owner.registerDomEvent(row, 'dragover', event => {
@@ -114,7 +114,7 @@ export class ProjectsModal extends Modal {
 	}
 
 	private actions(row: HTMLElement, owner: Component, color: MapColor, work: boolean): void {
-		const actions = row.createDiv('py-project-actions');
+		const actions = row.createDiv('pip-project-actions');
 		const edit = (mode: 'project' | 'forgejo' | 'twitch') => new ProjectEditor(this.plugin, color, mode, this.saved).open();
 		const outlook = () => new WorkSetup(this.plugin, color.id).open();
 		const button = (text: string, callback: () => void) => {
@@ -126,7 +126,7 @@ export class ProjectsModal extends Modal {
 		if (color.twitch) button('Twitch', () => edit('twitch'));
 		if (work) button(this.plugin.work.online ? 'Outlook' : 'Arbejdsdage', outlook);
 		if (color.repo && color.twitch && this.plugin.work?.color) return;
-		const add = actions.createEl('button', { type: 'button', text: 'Tilføj integration', cls: 'py-project-add', attr: { 'aria-haspopup': 'menu' } });
+		const add = actions.createEl('button', { type: 'button', text: 'Tilføj integration', cls: 'pip-project-add', attr: { 'aria-haspopup': 'menu' } });
 		owner.registerDomEvent(add, 'click', event => {
 			const menu = new Menu();
 			if (!color.repo) menu.addItem(item => item.setTitle('Forgejo').setIcon('git-branch').onClick(() => edit('forgejo')));

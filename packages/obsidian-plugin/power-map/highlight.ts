@@ -1,10 +1,10 @@
 import { Component, Notice } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { applyColor, type MapColor } from './colors';
 import { emptyDay, type DayColor, type MapDay } from '../../core/power-map/model';
 
 export function colorPicker(parent: HTMLElement, owner: Component, selected: DayColor | undefined, colors: MapColor[], change: (color: DayColor) => void): HTMLElement {
-	const palette = parent.createDiv({ cls: 'py-map-palette', attr: { role: 'group', 'aria-label': 'Dagens farve' } });
+	const palette = parent.createDiv({ cls: 'pip-map-palette', attr: { role: 'group', 'aria-label': 'Dagens farve' } });
 	const buttons = new Map<DayColor, HTMLButtonElement>();
 	const options = [{ id: 'none', name: 'Ingen farve' }, ...colors.filter(color => !color.hidden || color.id === selected)];
 	for (const color of options) {
@@ -27,7 +27,7 @@ export class HighlightEditor extends Component {
 	private saving = false;
 	private palette?: Component;
 
-	constructor(private parent: HTMLElement, private plugin: PowerYouPlugin, private date: string,
+	constructor(private parent: HTMLElement, private plugin: PipPlugin, private date: string,
 		private original: MapDay, private onSaved?: () => void) {
 		super();
 		this.original = { ...original };
@@ -35,9 +35,9 @@ export class HighlightEditor extends Component {
 	}
 
 	onload(): void {
-		this.parent.addClass('py-highlight-editor');
-		const field = this.parent.createDiv('py-highlight-field');
-		this.swatch = field.createEl('button', { type: 'button', cls: 'py-highlight-color' });
+		this.parent.addClass('pip-highlight-editor');
+		const field = this.parent.createDiv('pip-highlight-field');
+		this.swatch = field.createEl('button', { type: 'button', cls: 'pip-highlight-color' });
 		this.input = field.createEl('input', { type: 'text', attr: {
 			'aria-label': 'Dagens vigtigste', placeholder: 'Dagens vigtigste', maxlength: '200',
 		} });
@@ -100,7 +100,7 @@ export class HighlightEditor extends Component {
 	private updateField(): void {
 		const selected = this.plugin.settings.mapColors.find(item => item.id === this.color);
 		this.swatch.setAttribute('aria-label', 'Dagens farve – ' + (selected?.name ?? 'Ingen farve'));
-		this.swatch.style.setProperty('--py-map-color', selected?.hex ?? '');
+		this.swatch.style.setProperty('--pip-map-color', selected?.hex ?? '');
 		this.submit.hidden = !this.dirty;
 	}
 

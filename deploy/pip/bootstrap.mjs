@@ -1,8 +1,8 @@
 // One database and one non-admin LiveSync account on a dedicated CouchDB.
 const { ADMIN_PASSWORD, SYNC_PASSWORD, DATABASE, FOLDER } = process.env;
 if (!ADMIN_PASSWORD || !SYNC_PASSWORD || !/^[a-z][a-z0-9-]+$/.test(DATABASE)) throw Error('Invalid settings');
-const url = 'http://poweryou-couchdb:5984';
-const user = 'poweryou';
+const url = 'http://pip-couchdb:5984';
+const user = 'pip';
 async function couch(path, data, account = 'admin', password = ADMIN_PASSWORD) {
 	const res = await fetch(url + '/' + path, {
 		method: data === undefined ? 'GET' : 'PUT',

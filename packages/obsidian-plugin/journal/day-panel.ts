@@ -3,7 +3,7 @@ import { workField } from '../projects/work-ui';
 import { TrackingPanel } from '../tracking/view';
 import { moveItem } from '../power-map/move';
 import { Component, debounce, Notice } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { applyColor } from '../power-map/colors';
 import { locationLink } from '../power-map/location';
 import { dayLabel, emptyDay, isLegacyTask, sortedEvents, type DayEvent, type MapDay } from '../../core/power-map/model';
@@ -41,33 +41,33 @@ export class DayPanel extends Component {
 	private scrollTop?: number;
 	private refresh = debounce(() => { void this.render(); }, 150, true);
 
-	constructor(private parent: HTMLElement, private plugin: PowerYouPlugin, private date: string, private options: PanelOptions = {}) {
+	constructor(private parent: HTMLElement, private plugin: PipPlugin, private date: string, private options: PanelOptions = {}) {
 		super();
 		this.mode = options.tasksVisible ? 'tasks' : 'schedule';
 	}
 
 	onload(): void {
 		this.closed = false;
-		this.parent.addClass('py-day-panel');
-		const tools = this.parent.createDiv('py-day-tools');
+		this.parent.addClass('pip-day-panel');
+		const tools = this.parent.createDiv('pip-day-tools');
 		const actions = this.options.journal?.header ?? tools;
 		this.addTabs(tools, actions);
-		this.create = actions.createEl('button', { text: 'Opret', cls: 'mod-cta py-day-create', type: 'button', attr: { 'aria-label': 'Opret aftale eller opgave' } });
+		this.create = actions.createEl('button', { text: 'Opret', cls: 'mod-cta pip-day-create', type: 'button', attr: { 'aria-label': 'Opret aftale eller opgave' } });
 		this.registerDomEvent(this.create, 'click', () => {
 			new ItemModal(this.plugin, this.date, { kind: this.mode === 'tasks' ? 'task' : 'event', deferTime: !this.options.journal }, this.created).open();
 		});
 		if (this.options.journal) this.highlightEl = this.parent.createDiv();
-		this.body = this.parent.createDiv('py-day-body');
-		this.body.createEl('p', { text: 'Henter dagen…', cls: 'py-day-muted' });
+		this.body = this.parent.createDiv('pip-day-body');
+		this.body.createEl('p', { text: 'Henter dagen…', cls: 'pip-day-muted' });
 		this.registerEvent(this.plugin.mapChanges.on('change', () => this.refresh()));
 		this.show(this.mode);
 	}
 
 	private addTabs(tools: HTMLElement, actions: HTMLElement): void {
-		const modes = tools.createDiv({ cls: 'py-switch', attr: { role: 'group', 'aria-label': 'Visning for dagen' } });
+		const modes = tools.createDiv({ cls: 'pip-switch', attr: { role: 'group', 'aria-label': 'Visning for dagen' } });
 		this.schedule = modes.createEl('button', { text: this.options.journal ? 'Tidslinje' : 'Aftaler', type: 'button' });
 		this.list = modes.createEl('button', { text: 'Huskeliste', type: 'button' });
-		this.count = this.list.createSpan({ cls: 'py-task-count' });
+		this.count = this.list.createSpan({ cls: 'pip-task-count' });
 		this.count.hidden = true;
 		this.trackingTab = modes.createEl('button', { type: 'button', text: 'Tracking' });
 		this.registerDomEvent(this.trackingTab, 'click', () => this.show('tracking'));
@@ -130,7 +130,7 @@ export class DayPanel extends Component {
 		this.content = owner;
 		this.body.empty();
 		for (const result of [month, list]) {
-			if (result.status === 'rejected') this.body.createEl('p', { cls: 'py-day-error', attr: { role: 'alert' },
+			if (result.status === 'rejected') this.body.createEl('p', { cls: 'pip-day-error', attr: { role: 'alert' },
 				text: result.reason instanceof Error ? result.reason.message : 'Dagens indhold kunne ikke læses.' });
 		}
 		const stored = month.status === 'fulfilled' ? month.value.days[this.date] ?? emptyDay() : emptyDay();
@@ -166,7 +166,7 @@ export class DayPanel extends Component {
 		if (this.options.journal) timed.push(...scheduled);
 		const untimed = day.events.filter(event => event.untimed);
 		for (const event of untimed) this.appointmentRow(owner, event);
-		if (!timed.length && !untimed.length && !streams.length) this.body.createEl('p', { text: 'Ingen aftaler planlagt.', cls: 'py-day-muted' });
+		if (!timed.length && !untimed.length && !streams.length) this.body.createEl('p', { text: 'Ingen aftaler planlagt.', cls: 'pip-day-muted' });
 		if (this.options.journal) {
 			owner.addChild(new DayTimeline(this.body, this.date, timed, this.plugin.settings.mapColors, this.scrollTop,
 				(card, event) => {
@@ -186,9 +186,9 @@ export class DayPanel extends Component {
 	}
 
 	private appointmentRow(owner: Component, event: DayEvent): void {
-		const row = this.body.createDiv('py-day-row');
+		const row = this.body.createDiv('pip-day-row');
 		applyColor(row, this.plugin.settings.mapColors.find(color => color.id === event.color));
-		const times = row.createDiv('py-row-time');
+		const times = row.createDiv('pip-row-time');
 		times.createEl('strong', { text: event.time || 'Uden tid' });
 		if (event.endTime) times.createSpan({ text: event.endTime });
 		itemTitle(row, owner, this.plugin, this.date, { kind: 'event', item: event });
@@ -198,10 +198,10 @@ export class DayPanel extends Component {
 	private renderList(owner: Component, tasks: Task[], untimed: DayEvent[], loaded: boolean): void {
 		const rows = dayRows(this.date, tasks, untimed);
 		if (rows.length) taskProgress(this.body, rows);
-		else if (loaded) this.body.createEl('p', { text: 'Ingen opgaver denne dag.', cls: 'py-day-muted' });
+		else if (loaded) this.body.createEl('p', { text: 'Ingen opgaver denne dag.', cls: 'pip-day-muted' });
 		for (const row of rows) renderTaskRow(this.body, owner, this.plugin, row);
 		if (this.options.journal) {
-			const open = this.body.createEl('button', { type: 'button', text: 'Åbn hele huskelisten', cls: 'py-task-expand',
+			const open = this.body.createEl('button', { type: 'button', text: 'Åbn hele huskelisten', cls: 'pip-task-expand',
 				attr: { 'data-day-focus': 'open-tasks' } });
 			owner.registerDomEvent(open, 'click', () => this.plugin.run(() => this.plugin.openTasks(this.date)));
 		}

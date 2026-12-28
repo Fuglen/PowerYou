@@ -1,5 +1,5 @@
 import { Component, Modal, Notice, requireApiVersion } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { parseColors, type MapColor } from '../power-map/colors';
 import { newId } from '../power-map/planning';
 import { issueToken, repository, saveIssueToken } from './forgejo';
@@ -10,13 +10,13 @@ type Editor = 'project' | 'forgejo' | 'twitch';
 export class ProjectEditor extends Modal {
 	private owner = new Component();
 
-	constructor(private plugin: PowerYouPlugin, private project: MapColor | undefined, private mode: Editor,
+	constructor(private plugin: PipPlugin, private project: MapColor | undefined, private mode: Editor,
 		private saved: (id: string) => void) { super(plugin.app); }
 
 	onOpen(): void {
 		this.owner.load();
 		const root = this.contentEl;
-		root.addClass('py-item-modal');
+		root.addClass('pip-item-modal');
 		const original = this.project;
 		const projects = this.plugin.settings.mapColors;
 		const mode = this.mode;
@@ -30,7 +30,7 @@ export class ProjectEditor extends Modal {
 			return field;
 		};
 		const read = mode === 'project' ? this.projectFields(input) : mode === 'forgejo' ? this.forgejoFields(input) : this.twitchFields(input);
-		const actions = root.createDiv('py-item-actions');
+		const actions = root.createDiv('pip-item-actions');
 		const save = actions.createEl('button', { type: 'button', text: mode === 'project' ? 'Gem projekt' : 'Gem integration', cls: 'mod-cta' });
 		const submit = async (remove: boolean) => {
 			if (save.disabled) return;
@@ -53,7 +53,7 @@ export class ProjectEditor extends Modal {
 		const cancel = actions.createEl('button', { type: 'button', text: 'Annuller' });
 		this.owner.registerDomEvent(cancel, 'click', () => this.close());
 		if (mode === 'forgejo' ? original?.repo : mode === 'twitch' && original?.twitch) {
-			const remove = actions.createEl('button', { type: 'button', text: 'Fjern integration', cls: 'py-item-delete' });
+			const remove = actions.createEl('button', { type: 'button', text: 'Fjern integration', cls: 'pip-item-delete' });
 			let confirm = false;
 			this.owner.registerDomEvent(remove, 'click', () => {
 				if (confirm) { void submit(true); return; }
@@ -69,7 +69,7 @@ export class ProjectEditor extends Modal {
 		const hex = input('Farve', this.project?.hex ?? '#6d9eeb', 'color');
 		const hidden = input('Skjul i nye farvevalg', '', 'checkbox');
 		hidden.checked = !!this.project?.hidden;
-		hidden.parentElement?.addClass('py-work-option');
+		hidden.parentElement?.addClass('pip-work-option');
 		name.focus();
 		return (next: MapColor) => {
 			if (!name.value.trim()) throw new Error('Giv projektet et navn.');
@@ -90,7 +90,7 @@ export class ProjectEditor extends Modal {
 			const clear = this.contentEl.createEl('button', { type: 'button', text: 'Fjern gemt token ved næste gemning' });
 			this.owner.registerDomEvent(clear, 'click', () => { forget = true; clear.hidden = true; token.placeholder = 'Valgfrit'; });
 		}
-		this.contentEl.createDiv({ cls: 'py-item-hint', text: 'Ved valg af issue sendes søgningen og eventuelt token til din Forgejo-server. Brug kun læseadgang til issues. Linket gemmes i boksen.' });
+		this.contentEl.createDiv({ cls: 'pip-item-hint', text: 'Ved valg af issue sendes søgningen og eventuelt token til din Forgejo-server. Brug kun læseadgang til issues. Linket gemmes i boksen.' });
 		return (next: MapColor, remove: boolean) => {
 			if (remove) { delete next.repo; return ''; }
 			next.repo = repository(repo.value.trim());
@@ -102,7 +102,7 @@ export class ProjectEditor extends Modal {
 
 	private twitchFields(input: Input) {
 		const channel = input('Offentlig Twitch-kalender', this.project?.twitch ?? '', 'text', 'Abonnementslink eller numerisk kanal-id');
-		this.contentEl.createDiv({ cls: 'py-item-hint', text: 'PowerYou henter din offentlige streamplan fra Twitch, når du åbner Power Map eller en journal. Kun kanalens ID sendes.' });
+		this.contentEl.createDiv({ cls: 'pip-item-hint', text: 'pip henter din offentlige streamplan fra Twitch, når du åbner PowerMap eller en journal. Kun kanalens ID sendes.' });
 		return (next: MapColor, remove: boolean) => {
 			if (remove) delete next.twitch;
 			else {

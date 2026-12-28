@@ -1,5 +1,5 @@
 import { Component, Modal, Notice, requireApiVersion } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { today } from '../../core/data/dates';
 import { yearMonths, monthDates, monthLabel } from '../../core/power-map/model';
 import { beginLogin, GraphError, redeem, workLabels, type WorkStatus } from './graph';
@@ -7,13 +7,13 @@ import { beginLogin, GraphError, redeem, workLabels, type WorkStatus } from './g
 export class WorkSetup extends Modal {
 	private owner = new Component();
 
-	constructor(private plugin: PowerYouPlugin, private color: string) { super(plugin.app); }
+	constructor(private plugin: PipPlugin, private color: string) { super(plugin.app); }
 
 	onOpen(): void {
 		this.owner.load();
 		this.setTitle('Arbejdsdage i Outlook');
 		const root = this.contentEl;
-		root.addClass('py-item-modal');
+		root.addClass('pip-item-modal');
 		const work = this.plugin.work;
 		if (!requireApiVersion('1.11.4')) {
 			root.createEl('p', { text: 'Opdatér til Obsidian 1.11.4 eller nyere for at bruge arbejdsdage.' });
@@ -21,15 +21,15 @@ export class WorkSetup extends Modal {
 		}
 		const name = this.plugin.settings.mapColors.find(c => c.id === this.color)?.name;
 		root.createEl('p', { text: 'Arbejdsdage vises med farven ' + (name ?? this.color) + '. Kun dato, status og rettelser gemmes lokalt på enheden.' });
-		root.createDiv({ cls: 'py-item-hint', text: 'Microsoft kræver Calendars.Read og offline_access. Brug et program godkendt af din arbejdsplads. PowerYou spørger kun efter arbejdstider og arbejdsplacering, når du åbner en måned eller journal. Ingen emner, mødetekster eller deltagere. Ingen noter sendes.' });
+		root.createDiv({ cls: 'pip-item-hint', text: 'Microsoft kræver Calendars.Read og offline_access. Brug et program godkendt af din arbejdsplads. pip spørger kun efter arbejdstider og arbejdsplacering, når du åbner en måned eller journal. Ingen emner, mødetekster eller deltagere. Ingen noter sendes.' });
 		const input = (label: string) => root.createEl('label', { text: label }).createEl('input', { type: 'text', attr: { 'aria-label': label } });
 		const tenant = input('Lejer-id fra Microsoft Entra');
 		const client = input('Program-id fra Microsoft Entra');
-		const category = root.createEl('label', { cls: 'py-work-option', text: 'Læs også kategorier på heldagsaftaler for ferie, helligdage og sygdom' })
+		const category = root.createEl('label', { cls: 'pip-work-option', text: 'Læs også kategorier på heldagsaftaler for ferie, helligdage og sygdom' })
 			.createEl('input', { type: 'checkbox' });
 		category.checked = work.categories;
 		const status = root.createDiv({ attr: { role: 'status' } });
-		const actions = root.createDiv('py-item-actions');
+		const actions = root.createDiv('pip-item-actions');
 		const login = actions.createEl('button', { type: 'button', text: 'Log ind med Microsoft', cls: 'mod-cta' });
 		const manual = actions.createEl('button', { type: 'button', text: 'Brug uden login' });
 		manual.hidden = work.online;
@@ -38,7 +38,7 @@ export class WorkSetup extends Modal {
 			this.close();
 		});
 		if (work.color) {
-			root.createDiv({ cls: 'py-item-hint', text: 'Nyt login erstatter den tidligere arbejdsplan på enheden. Dine rettelser bevares. Afbryd for at fjerne både forbindelsen og alle lokale arbejdsdage.' });
+			root.createDiv({ cls: 'pip-item-hint', text: 'Nyt login erstatter den tidligere arbejdsplan på enheden. Dine rettelser bevares. Afbryd for at fjerne både forbindelsen og alle lokale arbejdsdage.' });
 			const disconnect = actions.createEl('button', { type: 'button', text: 'Afbryd og ryd arbejdsdage' });
 			this.owner.registerDomEvent(disconnect, 'click', () => {
 				if (!disconnect.getAttribute('data-confirm')) {
@@ -77,7 +77,7 @@ export class WorkSetup extends Modal {
 				if (!token) { schedule(); return; }
 				work.configure(this.color, category.checked, { ...config, refresh: token.refresh });
 				this.close();
-				new Notice('Outlook er forbundet. Se arbejdsdagene i Power Map.');
+				new Notice('Outlook er forbundet. Se arbejdsdagene i PowerMap.');
 				void work.refresh(today().slice(0, 7));
 			};
 			const schedule = () => { timer = window.setTimeout(() => { void poll().catch(fail); }, grant.interval); };
@@ -89,10 +89,10 @@ export class WorkSetup extends Modal {
 	onClose(): void { this.owner.unload(); this.contentEl.empty(); }
 }
 
-export function workField(root: HTMLElement, owner: Component, plugin: PowerYouPlugin, date: string): void {
+export function workField(root: HTMLElement, owner: Component, plugin: PipPlugin, date: string): void {
 	const work = plugin.work;
 	if (!work?.color) return;
-	const label = root.createEl('label', { cls: 'py-work-field', text: 'Arbejdsdag' });
+	const label = root.createEl('label', { cls: 'pip-work-field', text: 'Arbejdsdag' });
 	const picker = label.createEl('select', { attr: { 'aria-label': 'Arbejdsdag ' + date } });
 	const imported = work.imported(date);
 	picker.createEl('option', { value: '', text: imported ? 'Outlook · ' + workLabels[imported] : 'Ikke registreret' });
@@ -104,7 +104,7 @@ export function workField(root: HTMLElement, owner: Component, plugin: PowerYouP
 export class WorkReport extends Modal {
 	private owner = new Component();
 	private rows?: Component;
-	constructor(private plugin: PowerYouPlugin, private date: string, private annual: boolean) { super(plugin.app); }
+	constructor(private plugin: PipPlugin, private date: string, private annual: boolean) { super(plugin.app); }
 
 	onOpen(): void {
 		this.owner.load();
@@ -112,11 +112,11 @@ export class WorkReport extends Modal {
 		const months = this.annual ? yearMonths(year) : [this.date.slice(0, 7)];
 		this.setTitle('Arbejdsdage · ' + (this.annual ? year : monthLabel(this.date)));
 		const root = this.contentEl;
-		root.addClass('py-item-modal');
+		root.addClass('pip-item-modal');
 		const work = this.plugin.work;
-		const overview = root.createDiv('py-work-counts');
-		const info = root.createDiv({ cls: 'py-item-hint', attr: { role: 'status' } });
-		const actions = root.createDiv('py-item-actions');
+		const overview = root.createDiv('pip-work-counts');
+		const info = root.createDiv({ cls: 'pip-item-hint', attr: { role: 'status' } });
+		const actions = root.createDiv('pip-item-actions');
 		const refresh = actions.createEl('button', { type: 'button', text: this.annual ? 'Hent hele året' : 'Opdatér fra Outlook' });
 		const setup = actions.createEl('button', { type: 'button', text: 'Forbindelse' });
 		this.owner.registerDomEvent(setup, 'click', () => {
@@ -126,7 +126,7 @@ export class WorkReport extends Modal {
 			refresh.disabled = true;
 			void Promise.all(months.map(m => work.refresh(m, true))).finally(() => { refresh.disabled = false; });
 		});
-		const list = root.createDiv('py-work-list');
+		const list = root.createDiv('pip-work-list');
 		if (!this.annual) void work.refresh(this.date.slice(0, 7));
 		const render = () => {
 			if (!work.color) { this.close(); return; }

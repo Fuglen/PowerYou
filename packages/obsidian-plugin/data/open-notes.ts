@@ -1,13 +1,14 @@
 import { TRACKING_VIEW } from '../tracking/view';
 import { getFrontMatterInfo, MarkdownView, TFile, type WorkspaceLeaf } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { MAP_VIEW } from '../power-map/view';
 import { TASK_VIEW } from '../tasks/view';
+import { taskProperties } from '../../core/power-map/markdown';
 import { revealOverview } from './store';
 
-const properties = { tracking: 'power-tracking', month: 'power-map', year: 'power-map-year', tasks: 'power-you-tasks' };
+const properties = { tracking: ['power-tracking'], month: ['power-map'], year: ['power-map-year'], tasks: taskProperties };
 
-export function registerNoteOpening(plugin: PowerYouPlugin): void {
+export function registerNoteOpening(plugin: PipPlugin): void {
 	const { workspace, metadataCache } = plugin.app;
 	const raw = new WeakMap<WorkspaceLeaf, TFile>();
 	let frame: number | undefined;
@@ -26,12 +27,12 @@ export function registerNoteOpening(plugin: PowerYouPlugin): void {
 		const text = view.getViewData();
 		if (!text && file.stat.size > 0) return retry();
 		if (!target) return revealOverview(view);
-		const property = properties[target.kind];
+		const keys = properties[target.kind];
 		const metadata = metadataCache.getFileCache(file)?.frontmatter;
 		// Freshly created notes may not have reached the metadata cache yet.
-		if (!Object.prototype.hasOwnProperty.call(metadata ?? {}, property)) {
+		if (!keys.some(key => Object.prototype.hasOwnProperty.call(metadata ?? {}, key))) {
 			const info = getFrontMatterInfo(text);
-			if (!info.exists || !new RegExp('^' + property + ':', 'm').test(info.frontmatter)) return;
+			if (!info.exists || !new RegExp('^(?:' + keys.join('|') + '):', 'm').test(info.frontmatter)) return;
 		}
 		const { kind, date } = target;
 		await leaf.setViewState(kind === 'tracking' ? { type: TRACKING_VIEW, state: { date, mode: 'year', fromStorage: true } }

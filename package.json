@@ -1,7 +1,7 @@
 {
-	"name": "power-you",
+	"name": "pip",
 	"version": "0.6.0",
-	"description": "Danske daglige journaler og en Power Map-kalender med farver, dagens vigtigste og aftaler.",
+	"description": "Power in Planning samler din dagbog, kalender og registreringer i PowerJournal, PowerMap og PowerTracking.",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {

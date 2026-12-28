@@ -1,5 +1,5 @@
 import { Notice, type Component } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { dateRange } from '../../core/power-map/model';
 import type { CopiedDay } from './planning';
 
@@ -12,7 +12,7 @@ export class MapSelection {
 	private copiedDates = new Set<string>();
 	private saving = false;
 
-	constructor(private root: HTMLElement, private plugin: PowerYouPlugin) {}
+	constructor(private root: HTMLElement, private plugin: PipPlugin) {}
 
 	clear(): void {
 		this.dates.clear();
@@ -92,7 +92,7 @@ export class MapSelection {
 	}
 
 	bind(owner: Component, toolbar: HTMLElement, edit: HTMLButtonElement, clear: HTMLButtonElement): void {
-		const count = toolbar.createSpan({ cls: 'py-map-muted', attr: { role: 'status' } });
+		const count = toolbar.createSpan({ cls: 'pip-map-muted', attr: { role: 'status' } });
 		const copy = toolbar.createEl('button', { type: 'button', text: 'Kopiér', attr: { title: 'Kopiér markerede dage (Ctrl+C)' } });
 		const paste = toolbar.createEl('button', { type: 'button', text: 'Indsæt', attr: { title: 'Indsæt dage (Ctrl+V)' } });
 		const cancel = toolbar.createEl('button', { type: 'button', text: 'Annuller' });

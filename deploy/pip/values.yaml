@@ -1,5 +1,5 @@
 # Install once in a dedicated namespace. Supply a pre-existing Secret.
-secretName: poweryou
+secretName: pip
 storageClass: ""
 nodeSelector: {}
 # Extra callers allowed to reach one service, e.g. a VPN proxy pod.
@@ -8,9 +8,9 @@ clients:
   ollama: []
   couchdb: []
 mcp:
-  image: ghcr.io/fuglen/poweryou-mcp:master
+  image: ghcr.io/fuglen/pip-mcp:master
   write: false
-  folder: PowerYou
+  folder: pip
   storage: 5Gi
   resources:
     requests: { cpu: 50m, memory: 96Mi }
@@ -22,7 +22,7 @@ sync:
     limits: { cpu: 500m, memory: 768Mi }
 couchdb:
   image: couchdb:3.5.1
-  database: poweryou-test
+  database: pip-test
   storage: 10Gi
   resources:
     requests: { cpu: 100m, memory: 256Mi }

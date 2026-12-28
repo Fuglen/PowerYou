@@ -1,16 +1,18 @@
 import { ProjectsModal } from './projects/settings';
 import { defaultColumns, parseColumns, type Column } from '../core/tracking/model';
 import { trackingSettings } from './tracking/settings';
-import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
-import type PowerYouPlugin from './main';
+import { App, Notice, PluginSettingTab, Setting, type Vault } from 'obsidian';
+import type PipPlugin from './main';
 import { validateJournalFolder } from './data/paths';
 import { DEFAULT_COLORS, type MapColor, parseColors } from './power-map/colors';
 
-export interface PowerYouSettings { rootFolder: string; mapColors: MapColor[]; dailyQuote: boolean; columns: Column[]; trackMap: boolean; }
-export const DEFAULT_SETTINGS: PowerYouSettings = { rootFolder: 'PowerYou', mapColors: DEFAULT_COLORS, dailyQuote: false, columns: defaultColumns, trackMap: false };
+export interface PipSettings { rootFolder: string; mapColors: MapColor[]; dailyQuote: boolean; columns: Column[]; trackMap: boolean; }
+export const DEFAULT_SETTINGS: PipSettings = { rootFolder: 'pip', mapColors: DEFAULT_COLORS, dailyQuote: false, columns: defaultColumns, trackMap: false };
 
-export function loadSettings(value: unknown): PowerYouSettings {
-	let rootFolder = DEFAULT_SETTINGS.rootFolder;
+export function loadSettings(value: unknown, vault?: Pick<Vault, 'getFolderByPath'>): PipSettings {
+	// Older installs may have created journals without ever saving settings.
+	let rootFolder = vault?.getFolderByPath('PowerYou') && !vault.getFolderByPath(DEFAULT_SETTINGS.rootFolder)
+		? 'PowerYou' : DEFAULT_SETTINGS.rootFolder;
 	let dailyQuote = DEFAULT_SETTINGS.dailyQuote;
 	let columns = parseColumns(defaultColumns);
 	let trackMap = false;
@@ -35,14 +37,14 @@ export function loadSettings(value: unknown): PowerYouSettings {
 	return { rootFolder, mapColors, dailyQuote, columns, trackMap };
 }
 
-export class PowerYouSettingTab extends PluginSettingTab {
-	constructor(app: App, private plugin: PowerYouPlugin) { super(app, plugin); }
+export class PipSettingTab extends PluginSettingTab {
+	constructor(app: App, private plugin: PipPlugin) { super(app, plugin); }
 
 	display(): void {
 		this.containerEl.empty();
 		let folder = this.plugin.settings.rootFolder;
-		new Setting(this.containerEl).setName('PowerYou-mappe')
-			.setDesc('Huskelisten ligger i rodmappen. Journaler og Power Map ligger under år og måned. En anden rodmappe flytter ikke automatisk dine noter.')
+		new Setting(this.containerEl).setName('Rodmappe til pip')
+			.setDesc('Huskelisten ligger i rodmappen. PowerJournal og PowerMap ligger under år og måned. En anden rodmappe flytter ikke automatisk dine noter.')
 			.addText(text => text.setValue(folder).onChange(value => { folder = value; }))
 			.addButton(button => button.setButtonText('Gem').onClick(() => {
 				let rootFolder: string;
@@ -50,7 +52,7 @@ export class PowerYouSettingTab extends PluginSettingTab {
 				catch { new Notice('Vælg en mappe i din boks uden skjulte mapper eller ugyldige tegn.'); return; }
 				this.plugin.run(async () => {
 					await this.plugin.saveSettings({ ...this.plugin.settings, rootFolder });
-					new Notice('PowerYou-mappen er gemt.');
+					new Notice('Rodmappen er gemt.');
 				});
 			}));
 		new Setting(this.containerEl).setName('Dagens citat')
@@ -60,7 +62,7 @@ export class PowerYouSettingTab extends PluginSettingTab {
 			}));
 		new Setting(this.containerEl).setName('Lokation og mødelinks')
 			.setDesc('Adresser og links gemmes i dine noter. Når du åbner et link, deles destinationen med Google Maps eller mødetjenesten.');
-		new Setting(this.containerEl).setName('Projekter i Power Map')
+		new Setting(this.containerEl).setName('Projekter i PowerMap')
 			.setDesc('Vælg navn, farve og rækkefølge. Tilføj integrationer til de projekter, der har brug for dem.')
 			.addButton(button => button.setButtonText('Tilpas projekter').onClick(() => new ProjectsModal(this.plugin).open()));
 		trackingSettings(this.containerEl, this.plugin);

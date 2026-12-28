@@ -1,0 +1,5 @@
+apiVersion: v2
+name: pip
+description: pip MCP, LiveSync, CouchDB and CPU-only Ollama
+version: 0.1.0
+type: application

@@ -6,7 +6,7 @@ import { MapSelection } from './selection';
 import { MapDrag } from './move';
 import { appointmentsOn } from '../../core/tasks/model';
 import { Component, debounce, ItemView, Notice, type ViewStateResult, type WorkspaceLeaf } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { addDays, isDateKey, today } from '../../core/data/dates';
 import { DayModal, dayFromMonth, HighlightModal } from './edit';
 import { applyColor } from './colors';
@@ -31,13 +31,13 @@ export class PowerMapView extends ItemView {
 	private suppressTimer?: number;
 	private refresh = debounce(() => { void this.render(); }, 150, true);
 
-	constructor(leaf: WorkspaceLeaf, private plugin: PowerYouPlugin) {
+	constructor(leaf: WorkspaceLeaf, private plugin: PipPlugin) {
 		super(leaf);
 		this.projects = new YearProjects(plugin);
 		this.selection = new MapSelection(this.contentEl, plugin);
 	}
 	getViewType(): string { return MAP_VIEW; }
-	getDisplayText(): string { return 'Power Map'; }
+	getDisplayText(): string { return 'PowerMap'; }
 	getIcon(): string { return 'calendar-days'; }
 	getState(): Record<string, unknown> { return { date: this.date, mode: this.mode }; }
 
@@ -51,7 +51,7 @@ export class PowerMapView extends ItemView {
 
 	onOpen(): Promise<void> {
 		this.closed = false;
-		this.contentEl.addClass('py-power-map');
+		this.contentEl.addClass('pip-power-map');
 		this.registerEvent(this.plugin.mapChanges.on('change', () => this.refresh()));
 		this.register(() => { this.refresh.cancel(); window.clearTimeout(this.suppressTimer); });
 		return this.render();
@@ -87,7 +87,7 @@ export class PowerMapView extends ItemView {
 		this.contentEl.toggleClass('is-year', this.mode === 'year');
 		loadProjects(this.plugin, this.mode === 'month' ? this.date.slice(0, 7) : undefined);
 		this.renderNavigation(owner);
-		const toolbar = this.contentEl.createDiv('py-map-toolbar');
+		const toolbar = this.contentEl.createDiv('pip-map-toolbar');
 		const mode = this.button(toolbar, owner, this.selection.multiple ? 'Afslut markering' : 'Markér flere dage', () => {
 			this.selection.multiple = !this.selection.multiple;
 			if (!this.selection.multiple) this.selection.cancel();
@@ -114,8 +114,8 @@ export class PowerMapView extends ItemView {
 		}
 		if (this.selection.multiple || this.mode === 'year') this.contentEl.createEl('p', { text: this.selection.multiple
 			? 'Klik eller træk for at markere. Shift-klik tilføjer eller fjerner en periode.'
-			: 'Vælg en projektfarve, og tryk på dagene for at farvelægge.', cls: 'py-map-muted py-map-hint' });
-		const body = this.contentEl.createDiv('py-map-body');
+			: 'Vælg en projektfarve, og tryk på dagene for at farvelægge.', cls: 'pip-map-muted pip-map-hint' });
+		const body = this.contentEl.createDiv('pip-map-body');
 		try {
 			if (this.mode === 'year') {
 				const year = this.date.slice(0, 4);
@@ -124,7 +124,7 @@ export class PowerMapView extends ItemView {
 					this.plugin.mapStore.readYear(year),
 				]);
 				if (generation !== this.generation) return;
-				const layout = body.createDiv('py-map-year-layout');
+				const layout = body.createDiv('pip-map-year-layout');
 				renderYear(layout, year, months, this.plugin.settings.mapColors, (button, date, data) => this.bindDay(button, date, data, owner));
 				this.projects.render(layout, owner, year, visions, new Set(months.flatMap(month => Object.values(month.days).map(day => day.color))));
 			} else {
@@ -143,7 +143,7 @@ export class PowerMapView extends ItemView {
 						data.days[date] = { ...day, events: [...day.events, ...events] };
 					}
 				}
-				const layout = body.createDiv('py-map-layout');
+				const layout = body.createDiv('pip-map-layout');
 				const drag = new MapDrag(owner, this.plugin, this.selection.multiple);
 				renderMonth(layout, this.date, data, this.plugin.settings.mapColors, (button, date, data) => {
 					this.bindDay(button, date, data, owner);
@@ -158,7 +158,7 @@ export class PowerMapView extends ItemView {
 			this.selection.update();
 		} catch (error) {
 			if (generation !== this.generation) return;
-			body.createEl('p', { text: error instanceof Error ? error.message : 'Kalenderen kunne ikke læses.', cls: 'py-map-error', attr: { role: 'alert' } });
+			body.createEl('p', { text: error instanceof Error ? error.message : 'Kalenderen kunne ikke læses.', cls: 'pip-map-error', attr: { role: 'alert' } });
 		}
 		if (generation === this.generation && focusKey && this.contentEl.ownerDocument.activeElement === this.contentEl.ownerDocument.body) {
 			Array.from(this.contentEl.querySelectorAll<HTMLElement>('[data-map-focus]')).find(element => element.getAttribute('data-map-focus') === focusKey)?.focus({ preventScroll: true });
@@ -167,13 +167,13 @@ export class PowerMapView extends ItemView {
 
 	private renderNavigation(owner: Component): void {
 		const year = this.mode === 'year';
-		const header = this.contentEl.createDiv('py-map-header');
-		const modes = header.createDiv({ cls: 'py-map-modes', attr: { role: 'group', 'aria-label': 'Kalendervisning' } });
+		const header = this.contentEl.createDiv('pip-map-header');
+		const modes = header.createDiv({ cls: 'pip-map-modes', attr: { role: 'group', 'aria-label': 'Kalendervisning' } });
 		for (const [value, label] of [['month', 'Måned'], ['year', 'År']] as const) {
 			const button = this.button(modes, owner, label, () => { this.mode = value; this.move(this.date); }, `Vis ${label.toLocaleLowerCase('da-DK')}`);
 			button.setAttribute('aria-pressed', String(this.mode === value));
 		}
-		const nav = header.createDiv('py-map-month-nav');
+		const nav = header.createDiv('pip-map-month-nav');
 		const shift = (direction: number): string => year
 			? `${String(Number(this.date.slice(0, 4)) + direction).padStart(4, '0')}-01-01` : shiftMonth(this.date, direction);
 		this.button(nav, owner, '←', () => this.move(shift(-1)), year ? 'Forrige år' : 'Forrige måned').disabled = !isDateKey(shift(-1));
@@ -196,7 +196,7 @@ export class PowerMapView extends ItemView {
 		projectBadges(button, this.plugin, date, this.mode === 'year');
 		owner.registerDomEvent(button, 'click', event => this.clickDay(date, event, data));
 		owner.registerDomEvent(button, 'contextmenu', event => contextMenu(event, menu => {
-			menu.addItem(item => item.setTitle('Åbn journal').setIcon('notebook-pen')
+			menu.addItem(item => item.setTitle('Åbn PowerJournal').setIcon('notebook-pen')
 				.onClick(() => this.plugin.run(() => this.openJournal(date))));
 			if (this.mode === 'year') menu.addItem(item => item.setTitle('Redigér dagen').setIcon('pencil')
 				.onClick(() => this.openDay(date, data)));
@@ -236,12 +236,12 @@ export class PowerMapView extends ItemView {
 
 
 	private legend(parent: HTMLElement, data: MapMonth): void {
-		const legend = parent.createEl('aside', { cls: 'py-map-legend', attr: { 'aria-label': 'Farveforklaring' } });
+		const legend = parent.createEl('aside', { cls: 'pip-map-legend', attr: { 'aria-label': 'Farveforklaring' } });
 		legend.createEl('h3', { text: 'Farveforklaring' });
 		const used = new Set(Object.values(data.days).flatMap(day => [day.color, ...day.events.map(event => event.color)]));
 		for (const color of this.plugin.settings.mapColors.filter(color => !color.hidden || used.has(color.id))) {
-			const row = legend.createDiv('py-map-legend-row');
-			const swatch = row.createSpan({ cls: 'py-map-swatch', attr: { 'aria-hidden': 'true' } });
+			const row = legend.createDiv('pip-map-legend-row');
+			const swatch = row.createSpan({ cls: 'pip-map-swatch', attr: { 'aria-hidden': 'true' } });
 			applyColor(swatch, color);
 			row.createSpan({ text: color.name });
 		}

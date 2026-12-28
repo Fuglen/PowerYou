@@ -1,26 +1,26 @@
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { applyColor } from '../power-map/colors';
 import { workLabels } from './graph';
 import { channelUrl, streamTime, type Stream } from './twitch';
 
-export function loadProjects(plugin: PowerYouPlugin, month?: string): void {
+export function loadProjects(plugin: PipPlugin, month?: string): void {
 	if (month) void plugin.work?.refresh(month);
 	if (plugin.settings.mapColors.some(c => c.twitch)) void plugin.twitch?.refresh(plugin.settings.mapColors);
 }
 
-export function projectBadges(button: HTMLElement, plugin: PowerYouPlugin, date: string, year: boolean): void {
+export function projectBadges(button: HTMLElement, plugin: PipPlugin, date: string, year: boolean): void {
 	const colors = plugin.settings.mapColors;
 	const status = plugin.work?.status(date);
 	const streams = plugin.twitch?.forDate(colors, date) ?? [];
 	if ((!status || status === 'none') && !streams.length) return;
 	const labels: string[] = [];
-	const badges = button.createDiv('py-project-badges');
+	const badges = button.createDiv('pip-project-badges');
 	const badge = (text: string, color: string | undefined, symbol: string) => {
 		const el = badges.createSpan({ attr: { title: text } });
 		applyColor(el, colors.find(c => c.id === color));
 		if (!year) {
-			el.createSpan({ text: symbol, cls: 'py-badge-symbol' });
-			el.createSpan({ text, cls: 'py-badge-text' });
+			el.createSpan({ text: symbol, cls: 'pip-badge-symbol' });
+			el.createSpan({ text, cls: 'pip-badge-text' });
 		}
 		labels.push(text);
 	};
@@ -31,8 +31,8 @@ export function projectBadges(button: HTMLElement, plugin: PowerYouPlugin, date:
 	button.setAttribute('title', label);
 }
 
-export function streamRow(parent: HTMLElement, plugin: PowerYouPlugin, stream: Stream): void {
-	const row = parent.createDiv('py-stream-row');
+export function streamRow(parent: HTMLElement, plugin: PipPlugin, stream: Stream): void {
+	const row = parent.createDiv('pip-stream-row');
 	applyColor(row, plugin.settings.mapColors.find(c => c.id === stream.color));
 	row.createEl('strong', { text: '▶ ' + streamTime(stream) });
 	if (stream.channel) row.createEl('a', { text: stream.title + ' ↗', attr: { href: channelUrl(stream), target: '_blank', rel: 'noopener noreferrer' } });

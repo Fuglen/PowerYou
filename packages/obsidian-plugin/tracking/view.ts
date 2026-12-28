@@ -1,5 +1,5 @@
 import { Component, ItemView, Modal, type ViewStateResult, type WorkspaceLeaf } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { addDays, isDateKey, MONTHS, today } from '../../core/data/dates';
 import { monthDates, monthLabel, shiftMonth } from '../../core/power-map/model';
 import { DailyFields } from './fields';
@@ -18,14 +18,14 @@ export class TrackingPanel extends Component {
 	private generation = 0;
 	private mode: Mode;
 
-	constructor(private root: HTMLElement, private plugin: PowerYouPlugin, private date: string, mode: Mode = 'day',
+	constructor(private root: HTMLElement, private plugin: PipPlugin, private date: string, mode: Mode = 'day',
 		private changed?: (date: string, mode: Mode) => void, private expanded = false) {
 		super();
 		this.mode = mode;
 	}
 
 	onload(): void {
-		this.root.addClass('py-tracking');
+		this.root.addClass('pip-tracking');
 		this.registerEvent(this.plugin.mapChanges.on('tracking-settings', () => { void this.render(); }));
 		this.registerEvent(this.plugin.mapChanges.on('tracking-change', (date) => {
 			if (this.mode !== 'day' && typeof date === 'string' && date.slice(0, 4) === this.date.slice(0, 4)) void this.render();
@@ -48,14 +48,14 @@ export class TrackingPanel extends Component {
 		if (this.content) this.removeChild(this.content);
 		const owner = this.content = this.addChild(new Component());
 		this.root.empty();
-		const top = this.root.createDiv('py-track-top');
-		const tools = top.createDiv('py-track-tools');
-		const modes = tools.createDiv({ cls: 'py-track-options', attr: { role: 'group', 'aria-label': 'Periode' } });
+		const top = this.root.createDiv('pip-track-top');
+		const tools = top.createDiv('pip-track-tools');
+		const modes = tools.createDiv({ cls: 'pip-track-options', attr: { role: 'group', 'aria-label': 'Periode' } });
 		for (const [mode, label] of [['day', 'Dag'], ['month', 'Måned'], ['year', 'År']] as const) {
 			const button = modes.createEl('button', { type: 'button', text: label, attr: { 'aria-pressed': String(mode === this.mode) } });
 			owner.registerDomEvent(button, 'click', () => this.go(this.date, mode));
 		}
-		const actions = tools.createDiv('py-track-controls');
+		const actions = tools.createDiv('pip-track-controls');
 		if (!this.expanded) {
 			const expand = actions.createEl('button', { text: 'Udvid', type: 'button', attr: { title: 'Vis i hele vinduet' } });
 			owner.registerDomEvent(expand, 'click', () => new WideTracking(this.plugin, this.date, this.mode).open());
@@ -75,7 +75,7 @@ export class TrackingPanel extends Component {
 	}
 
 	private navigation(top: HTMLElement, owner: Component): void {
-		const nav = top.createDiv('py-track-nav');
+		const nav = top.createDiv('pip-track-nav');
 		const move = (offset: number) => {
 			if (this.mode === 'day') return addDays(this.date, offset);
 			if (this.mode === 'month') return shiftMonth(this.date, offset);
@@ -106,12 +106,12 @@ export class TrackingPanel extends Component {
 		const dates = annual ? MONTHS.map((_, i) => year + '-' + String(i + 1).padStart(2, '0') + '-01') : monthDates(this.date);
 		const recorded = Object.entries(data.days).filter(([date]) => annual || date.startsWith(this.date.slice(0, 7)));
 		const all = recorded.map(([, row]) => row);
-		const report = this.root.createDiv('py-track-report');
-		const overview = report.createEl('details', { cls: 'py-track-overview' });
+		const report = this.root.createDiv('pip-track-report');
+		const overview = report.createEl('details', { cls: 'pip-track-overview' });
 		overview.createEl('summary', { text: annual ? 'Året i tal' : 'Måneden i tal' });
 		const list = overview.createEl('dl');
-		report.createEl('p', { cls: 'py-track-muted', text: 'Vælg en dato for detaljer. Vaner viser ja ud af antal svar. Kost og noter lægges sammen. Søvnstart viser medianen, øvrige tal gennemsnittet.' });
-		const scroll = report.createDiv({ cls: 'py-track-scroll', attr: { role: 'region', tabindex: 0, 'aria-label': 'Power Tracking' } });
+		report.createEl('p', { cls: 'pip-track-muted', text: 'Vælg en dato for detaljer. Vaner viser ja ud af antal svar. Kost og noter lægges sammen. Søvnstart viser medianen, øvrige tal gennemsnittet.' });
+		const scroll = report.createDiv({ cls: 'pip-track-scroll', attr: { role: 'region', tabindex: 0, 'aria-label': 'PowerTracking' } });
 		const table = scroll.createEl('table');
 		const head = table.createEl('thead');
 		const header = head.createEl('tr');
@@ -120,7 +120,7 @@ export class TrackingPanel extends Component {
 			const short = defaultColumns.some(c => c.id === id && c.label === label) ? shortLabels[id] : undefined;
 			const th = header.createEl('th', { attr: { scope: 'col', title: label, 'aria-label': label } });
 			th.createSpan({ text: label });
-			if (short) th.createSpan({ text: short, cls: 'py-track-short' });
+			if (short) th.createSpan({ text: short, cls: 'pip-track-short' });
 		}
 		// Respect split panes, custom fields and larger UI fonts.
 		if (typeof ResizeObserver !== 'undefined') {
@@ -152,8 +152,8 @@ export class TrackingPanel extends Component {
 				const value = valueOf(data.days[date] ?? {}, column);
 				const text = annual ? summary(month, column) : formatValue(column.kind, value);
 				const cell = row.createEl('td', { text, attr: { title: text, 'data-label': column.label } });
-				if (annual ? text === '–' : value === undefined) cell.addClass('py-track-muted');
-				if (column.kind === 'text') cell.addClass('py-track-note');
+				if (annual ? text === '–' : value === undefined) cell.addClass('pip-track-muted');
+				if (column.kind === 'text') cell.addClass('pip-track-note');
 				if (!annual && value === true) cell.addClass('is-yes');
 			}
 		});
@@ -162,10 +162,10 @@ export class TrackingPanel extends Component {
 
 class WideTracking extends Modal {
 	private panel?: TrackingPanel;
-	constructor(private plugin: PowerYouPlugin, private date: string, private mode: Mode) { super(plugin.app); }
+	constructor(private plugin: PipPlugin, private date: string, private mode: Mode) { super(plugin.app); }
 	onOpen(): void {
-		this.modalEl.addClass('py-track-wide');
-		this.setTitle('Power Tracking');
+		this.modalEl.addClass('pip-track-wide');
+		this.setTitle('PowerTracking');
 		this.panel = new TrackingPanel(this.contentEl, this.plugin, this.date, this.mode, undefined, true);
 		this.panel.load();
 	}
@@ -177,10 +177,10 @@ export class TrackingView extends ItemView {
 	private date = today();
 	private mode: Mode = 'day';
 	private panel?: TrackingPanel;
-	constructor(leaf: WorkspaceLeaf, private plugin: PowerYouPlugin) { super(leaf); }
+	constructor(leaf: WorkspaceLeaf, private plugin: PipPlugin) { super(leaf); }
 
 	getViewType(): string { return TRACKING_VIEW; }
-	getDisplayText(): string { return 'Power Tracking'; }
+	getDisplayText(): string { return 'PowerTracking'; }
 	getIcon(): string { return 'chart-no-axes-combined'; }
 	getState(): Record<string, unknown> { return { date: this.date, mode: this.mode }; }
 

@@ -46,7 +46,7 @@ export class PowerMapStore {
 			if ((data.visions[colorId] ?? '') !== original) throw new Error('Visionen er ændret et andet sted. Kopiér din kladde, og hent den gemte vision, før du gemmer.');
 			data.visions[colorId] = text;
 		};
-		await this.updateNote(path, `# Power Map · ${year}\n`, content => changeYear(content, change));
+		await this.updateNote(path, `# PowerMap · ${year}\n`, content => changeYear(content, change));
 	}
 
 	private trackingPath(year: string): string {
@@ -64,7 +64,7 @@ export class PowerMapStore {
 	async saveTracking(date: string, patch: Row, original: Row): Promise<void> {
 		if (!isDateKey(date)) throw new Error('Vælg en gyldig dato.');
 		const year = date.slice(0, 4);
-		await this.updateNote(this.trackingPath(year), `# Power Tracking · ${year}\n`, content => changeTracking(content, year, data => {
+		await this.updateNote(this.trackingPath(year), `# PowerTracking · ${year}\n`, content => changeTracking(content, year, data => {
 			const row = data.days[date] ?? {};
 			for (const [key, value] of Object.entries(patch)) {
 				if (row[key] !== original[key] && row[key] !== value) throw new Error('Feltet er ændret et andet sted. Hent dagen igen.');
@@ -331,7 +331,7 @@ export class PowerMapStore {
 	private async write(month: string, change: (data: MapMonth) => void): Promise<void> {
 		const path = this.path(month);
 		let file = this.find(month);
-		const template = `# Power Map · ${monthLabel(month + '-01')}\n`;
+		const template = `# PowerMap · ${monthLabel(month + '-01')}\n`;
 		const source = file ? this.editorFor(file)?.getValue() ?? await this.app.vault.read(file) : template;
 		changeMonth(source, month, change);
 		file = await this.moveLegacy(month);

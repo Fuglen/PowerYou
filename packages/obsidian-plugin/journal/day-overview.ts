@@ -1,24 +1,24 @@
 import { MarkdownRenderChild } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { isDateKey, today } from '../../core/data/dates';
 import { readReflections } from '../../core/data/reflections';
 import { dayLabel } from '../../core/power-map/model';
 import { DayPanel } from './day-panel';
 
 export class DayOverview extends MarkdownRenderChild {
-	constructor(container: HTMLElement, private plugin: PowerYouPlugin, private date: string,
+	constructor(container: HTMLElement, private plugin: PipPlugin, private date: string,
 		private path?: string, private source = date) { super(container); }
 
 	onload(): void {
 		this.containerEl.empty();
-		this.containerEl.addClass('py-day-overview');
+		this.containerEl.addClass('pip-day-overview');
 		if (!isDateKey(this.date)) {
 			this.containerEl.createEl('p', { text: 'Dagsoversigten kræver en dato som 2026-11-11.', attr: { role: 'alert' } });
 			return;
 		}
-		const header = this.containerEl.createDiv('py-day-header');
+		const header = this.containerEl.createDiv('pip-day-header');
 		const map = header.createEl('h2').createEl('button', {
-			text: 'Dagens overblik', attr: { type: 'button', 'aria-label': `Dagens overblik – åbn Power Map for ${dayLabel(this.date)}` },
+			text: 'Dagens overblik', attr: { type: 'button', 'aria-label': `Dagens overblik – åbn PowerMap for ${dayLabel(this.date)}` },
 		});
 		this.registerDomEvent(map, 'click', () => this.plugin.run(() => this.plugin.openPowerMap(this.date)));
 		if (this.date === today()) {
@@ -33,7 +33,7 @@ export class DayOverview extends MarkdownRenderChild {
 	}
 
 	private addQuote(): void {
-		const line = this.containerEl.createDiv('py-day-quote');
+		const line = this.containerEl.createDiv('pip-day-quote');
 		let generation = 0;
 		const update = async (): Promise<void> => {
 			const current = ++generation;

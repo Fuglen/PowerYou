@@ -2,7 +2,7 @@ import { MoveModal } from '../power-map/move';
 import type { PlannedItem } from '../power-map/planning';
 import { isLegacyTask } from '../../core/power-map/model';
 import { Menu } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { ItemModal, type OnSaved } from '../tasks/item-modal';
 
 export function contextMenu(event: MouseEvent, fill: (menu: Menu) => void): void {
@@ -18,7 +18,7 @@ export function contextMenu(event: MouseEvent, fill: (menu: Menu) => void): void
 	} else menu.showAtMouseEvent(event);
 }
 
-export function addCreateItems(menu: Menu, plugin: PowerYouPlugin, date: string, options: { time?: string; saved?: OnSaved; deferTime?: boolean }): void {
+export function addCreateItems(menu: Menu, plugin: PipPlugin, date: string, options: { time?: string; saved?: OnSaved; deferTime?: boolean }): void {
 	const { time, saved, deferTime } = options;
 	const suffix = time ? ` kl. ${time}` : '';
 	menu.addItem(item => item.setTitle('Opret aftale' + suffix).setIcon('calendar-plus')
@@ -27,7 +27,7 @@ export function addCreateItems(menu: Menu, plugin: PowerYouPlugin, date: string,
 		.onClick(() => new ItemModal(plugin, date, { kind: 'task', preset: { time }, deferTime }, saved).open()));
 }
 
-export function itemMenu(event: MouseEvent, plugin: PowerYouPlugin, date: string, entry: PlannedItem): void {
+export function itemMenu(event: MouseEvent, plugin: PipPlugin, date: string, entry: PlannedItem): void {
 	const source = entry.item;
 	contextMenu(event, menu => {
 		if (source.issue) {

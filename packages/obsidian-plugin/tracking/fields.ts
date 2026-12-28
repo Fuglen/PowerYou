@@ -1,6 +1,6 @@
 import { clockTime } from '../tasks/time-fields';
 import { Component, Notice } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { today } from '../../core/data/dates';
 import { formatValue, validValue, valueOf, type Column, type Row, type Value } from '../../core/tracking/model';
 import { sleepEnabled } from './sleep';
@@ -15,11 +15,11 @@ export class DailyFields extends Component {
 	private store = this.plugin.mapStore;
 	private failed = false;
 
-	constructor(private root: HTMLElement, private plugin: PowerYouPlugin, private date: string, private row: Row) { super(); }
+	constructor(private root: HTMLElement, private plugin: PipPlugin, private date: string, private row: Row) { super(); }
 
 	onload(): void {
-		const tools = this.root.createDiv('py-track-tools py-track-save');
-		this.status = tools.createSpan({ cls: 'py-track-muted', attr: { role: 'status' } });
+		const tools = this.root.createDiv('pip-track-tools pip-track-save');
+		this.status = tools.createSpan({ cls: 'pip-track-muted', attr: { role: 'status' } });
 		const auto = this.date === today() && sleepEnabled(this.plugin.app);
 		if (auto) {
 			const sync = tools.createEl('button', { type: 'button', text: 'Hent søvn' });
@@ -32,11 +32,11 @@ export class DailyFields extends Component {
 			this.registerDomEvent(sync, 'click', () => { void load(true); });
 			void load(false);
 		}
-		this.source = this.root.createDiv('py-track-muted');
-		const grid = this.root.createDiv('py-track-fields');
+		this.source = this.root.createDiv('pip-track-muted');
+		const grid = this.root.createDiv('pip-track-fields');
 		for (const column of this.plugin.settings.columns.filter(c => !c.hidden)) {
-			const field = grid.createDiv('py-track-field py-track-' + column.kind);
-			field.createSpan({ text: column.label, cls: 'py-track-label' });
+			const field = grid.createDiv('pip-track-field pip-track-' + column.kind);
+			field.createSpan({ text: column.label, cls: 'pip-track-label' });
 			this.refresh.set(column.id, this.control(field, column));
 		}
 		this.update();
@@ -102,7 +102,7 @@ export class DailyFields extends Component {
 			return () => output.setText(show());
 		}
 		if (kind === 'yes' || kind === 'diet') {
-			const group = field.createDiv({ cls: 'py-track-options', attr: { role: 'group', 'aria-label': label } });
+			const group = field.createDiv({ cls: 'pip-track-options', attr: { role: 'group', 'aria-label': label } });
 			const options = kind === 'yes' ? [true, false] : [1, 2, 3];
 			const buttons = options.map((value, i) => {
 				const text = kind === 'yes' ? formatValue(kind, value) : diet[i] ?? '';
@@ -129,7 +129,7 @@ export class DailyFields extends Component {
 			this.register(flush);
 			return () => { if (timer === undefined && notes.value !== (this.row[id] ?? '')) notes.value = String(this.row[id] ?? ''); };
 		}
-		const controls = field.createDiv('py-track-controls');
+		const controls = field.createDiv('pip-track-controls');
 		const slider = kind === 'percent' ? controls.createEl('input', { type: 'range', attr: { min: 0, max: 100, 'aria-label': label + ' i procent' } }) : undefined;
 		const input = controls.createEl('input', { type: kind === 'time' ? 'time' : kind === 'timer' ? 'text' : 'number',
 			attr: { 'aria-label': label, placeholder: kind === 'timer' ? 'mm:ss' : '–' } });
@@ -150,7 +150,7 @@ export class DailyFields extends Component {
 		}
 		if (kind === 'timer') {
 			input.inputMode = 'decimal';
-			field.createSpan({ cls: 'py-track-muted', text: 'Minutter eller mm:ss' });
+			field.createSpan({ cls: 'pip-track-muted', text: 'Minutter eller mm:ss' });
 		}
 		this.registerDomEvent(input, 'change', () => {
 			const raw = input.value.trim();

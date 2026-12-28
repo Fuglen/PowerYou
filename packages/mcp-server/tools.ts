@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { isDateKey, journalRelativePath, legacyRelativePaths, today } from '../core/data/dates';
-import { journalTemplate, readReflections, replaceReflections, sections } from '../core/data/reflections';
+import { dayBlocks, journalTemplate, readReflections, replaceReflections, sections } from '../core/data/reflections';
 import { emptyDay, isLegacyTask, sortedEvents } from '../core/power-map/model';
 import { appointmentsOn, occursOn, taskDone, tasksOn, type Task } from '../core/tasks/model';
 import { overviewDate } from '../core/tasks/overview';
@@ -18,7 +18,7 @@ const tracking = (key: string) => key.slice(0, 4) + '/Power Tracking.md';
 const calendar = (key: string) => journalRelativePath(key).split('/').slice(0, 2).join('/') + '/Power Map.md';
 
 function reflections(source: string, key: string) {
-	const blocks = Array.from(source.matchAll(/^```power-you-day[ \t]*\r?\n([\s\S]*?)^```[ \t]*\r?$/gm));
+	const blocks = Array.from(dayBlocks(source));
 	const data = blocks.length === 1 && readReflections(blocks[0]![1]!, key);
 	if (!data) throw new Error('Unknown journal');
 	return data;
@@ -51,8 +51,8 @@ export function dailyOverview(files: ReturnType<typeof vault>, date: string) {
 		appointments: events.filter(item => !isLegacyTask(item)).map(({ title, time, endTime }) => ({ title, time, endTime })) };
 }
 
-export function powerYou(files: ReturnType<typeof vault>, writable: boolean) {
-	const server = new McpServer({ name: 'poweryou', version: '1.0.0' });
+export function createMcpServer(files: ReturnType<typeof vault>, writable: boolean) {
+	const server = new McpServer({ name: 'pip', version: '1.0.0' });
 	function tool<T extends z.ZodRawShape>(name: string, description: string, shape: T, readOnly: boolean,
 		run: (args: z.output<z.ZodObject<T>>) => unknown) {
 		if (!readOnly && !writable) return;
@@ -63,7 +63,7 @@ export function powerYou(files: ReturnType<typeof vault>, writable: boolean) {
 					const result = run(inputSchema.parse(args));
 					return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
 				} catch {
-					return { isError: true, content: [{ type: 'text' as const, text: 'Kontrollér dato, indhold og eventuelle konflikter i PowerYou.' }] };
+					return { isError: true, content: [{ type: 'text' as const, text: 'Kontrollér dato, indhold og eventuelle konflikter i pip.' }] };
 				}
 			});
 	}
@@ -116,7 +116,7 @@ export function powerYou(files: ReturnType<typeof vault>, writable: boolean) {
 		date, mood: z.number().min(0).max(100),
 	}, false, ({ date, mood }) => {
 		const year = date.slice(0, 4);
-		files.edit(tracking(date), '# Power Tracking · ' + year + '\n', source => notes.changeTracking(source, year, data => {
+		files.edit(tracking(date), '# PowerTracking · ' + year + '\n', source => notes.changeTracking(source, year, data => {
 			const row = data.days[date] ??= {};
 			if (row.mood !== undefined && row.mood !== mood) throw new Error('Already set');
 			row.mood = mood;

@@ -1,9 +1,9 @@
-{{- if not (regexMatch "^[a-zA-Z0-9 _-]+$" .Values.mcp.folder) }}{{ fail "Use a single PowerYou folder name" }}{{ end }}
+{{- if not (regexMatch "^[a-zA-Z0-9 _-]+$" .Values.mcp.folder) }}{{ fail "Use a single pip folder name" }}{{ end }}
 {{- if not (regexMatch "^[a-z][a-z0-9-]+$" .Values.couchdb.database) }}{{ fail "Invalid CouchDB name" }}{{ end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: poweryou-init
+  name: pip-init
 data:
   bootstrap.mjs: |
     {{- .Files.Get "bootstrap.mjs" | nindent 4 }}
@@ -11,15 +11,15 @@ data:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: poweryou-mcp
+  name: pip-mcp
 spec:
   replicas: 1
   strategy: { type: Recreate }
   selector:
-    matchLabels: { app: poweryou-mcp }
+    matchLabels: { app: pip-mcp }
   template:
     metadata:
-      labels: { app: poweryou-mcp }
+      labels: { app: pip-mcp }
       annotations:
         configHash: {{ .Files.Get "bootstrap.mjs" | sha256sum | quote }}
     spec:
@@ -56,9 +56,9 @@ spec:
               valueFrom:
                 secretKeyRef: { name: {{ .Values.secretName }}, key: mcp-token }
             - { name: MCP_WRITE, value: {{ .Values.mcp.write | quote }} }
-            - { name: POWERYOU_ROOT, value: /notes }
+            - { name: PIP_ROOT, value: /notes }
             - { name: OLLAMA_MODEL, value: {{ .Values.ollama.model | quote }} }
-            - { name: OLLAMA_URL, value: "http://poweryou-ollama:11434" }
+            - { name: OLLAMA_URL, value: "http://pip-ollama:11434" }
           readinessProbe:
             httpGet: { path: /healthz, port: 3000 }
           resources: {{ .Values.mcp.resources | toJson }}
@@ -78,7 +78,7 @@ spec:
             - |
               umask 077
               node -e 'require("node:fs").writeFileSync("/tmp/settings.json", JSON.stringify({
-                couchDB_URI:"http://poweryou-couchdb:5984", couchDB_USER:"poweryou",
+                couchDB_URI:"http://pip-couchdb:5984", couchDB_USER:"pip",
                 couchDB_PASSWORD:process.env.SYNC_PASSWORD, couchDB_DBNAME:process.env.DATABASE,
                 isConfigured:true, liveSync:true, lessInformationInLog:true
               }))'
@@ -89,6 +89,6 @@ spec:
             - { name: data, mountPath: /data, subPath: sync-{{ .Values.couchdb.database }} }
       volumes:
         - name: data
-          persistentVolumeClaim: { claimName: poweryou-mcp }
+          persistentVolumeClaim: { claimName: pip-mcp }
         - name: init
-          configMap: { name: poweryou-init }
+          configMap: { name: pip-init }

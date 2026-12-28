@@ -1,5 +1,5 @@
 import { Component, debounce, ItemView, Notice, setIcon, type ViewStateResult, type WorkspaceLeaf } from 'obsidian';
-import type PowerYouPlugin from '../main';
+import type PipPlugin from '../main';
 import { addDays, isDateKey, today } from '../../core/data/dates';
 import { dayLabel } from '../../core/power-map/model';
 import { MapDrag } from '../power-map/move';
@@ -38,7 +38,7 @@ export class TaskView extends ItemView {
 	private refresh = debounce(() => { void this.loadWeek(); }, 150, true);
 	private filter = debounce(() => this.draw(), 100, true);
 
-	constructor(leaf: WorkspaceLeaf, private plugin: PowerYouPlugin) { super(leaf); }
+	constructor(leaf: WorkspaceLeaf, private plugin: PipPlugin) { super(leaf); }
 
 	getViewType(): string { return TASK_VIEW; }
 	getDisplayText(): string { return 'Huskeliste'; }
@@ -61,18 +61,18 @@ export class TaskView extends ItemView {
 	}
 
 	onOpen(): Promise<void> {
-		this.contentEl.addClass('py-task-view');
-		const root = this.contentEl.createDiv({ cls: 'py-task-page', attr: { lang: 'da' } });
-		const header = root.createDiv('py-task-header');
-		const brand = header.createDiv('py-task-brand');
+		this.contentEl.addClass('pip-task-view');
+		const root = this.contentEl.createDiv({ cls: 'pip-task-page', attr: { lang: 'da' } });
+		const header = root.createDiv('pip-task-header');
+		const brand = header.createDiv('pip-task-brand');
 		setIcon(brand.createSpan(), this.getIcon());
 		const title = brand.createDiv();
 		title.createEl('h1', { text: this.getDisplayText() });
 		this.caption = title.createSpan();
-		const tools = header.createDiv('py-task-date');
+		const tools = header.createDiv('pip-task-date');
 		this.picker = tools.createEl('input', { type: 'date', attr: { 'aria-label': 'Vis opgaver for dato', min: '0001-01-01', max: '9999-12-31' } });
 		const now = tools.createEl('button', { type: 'button', text: 'I dag' });
-		const create = tools.createEl('button', { type: 'button', text: 'Opret', cls: 'mod-cta py-day-create', attr: { 'aria-label': 'Opret opgave med flere valg' } });
+		const create = tools.createEl('button', { type: 'button', text: 'Opret', cls: 'mod-cta pip-day-create', attr: { 'aria-label': 'Opret opgave med flere valg' } });
 		this.registerDomEvent(this.picker, 'change', () => this.go(this.picker.value));
 		this.registerDomEvent(now, 'click', () => this.go(today()));
 		this.registerDomEvent(create, 'click', () => {
@@ -85,18 +85,18 @@ export class TaskView extends ItemView {
 				} else new Notice(`Gemt til ${dayLabel(date)}.`);
 			}).open();
 		});
-		const nav = root.createDiv('py-task-nav');
+		const nav = root.createDiv('pip-task-nav');
 		this.previous = this.arrow(nav, -7);
-		this.week = nav.createDiv({ cls: 'py-task-week', attr: { role: 'group', 'aria-label': 'Vælg dag' } });
+		this.week = nav.createDiv({ cls: 'pip-task-week', attr: { role: 'group', 'aria-label': 'Vælg dag' } });
 		this.next = this.arrow(nav, 7);
-		this.errors = root.createDiv('py-day-error');
-		const layout = root.createDiv('py-task-layout');
-		const side = layout.createDiv('py-task-side');
-		this.scopes = side.createDiv({ cls: 'py-task-scopes', attr: { role: 'group', 'aria-label': 'Vælg visning' } });
-		this.projects = side.createDiv('py-task-projects');
-		const main = layout.createDiv('py-day-panel');
-		this.heading = main.createDiv('py-task-heading');
-		const capture = main.createDiv('py-task-capture');
+		this.errors = root.createDiv('pip-day-error');
+		const layout = root.createDiv('pip-task-layout');
+		const side = layout.createDiv('pip-task-side');
+		this.scopes = side.createDiv({ cls: 'pip-task-scopes', attr: { role: 'group', 'aria-label': 'Vælg visning' } });
+		this.projects = side.createDiv('pip-task-projects');
+		const main = layout.createDiv('pip-day-panel');
+		this.heading = main.createDiv('pip-task-heading');
+		const capture = main.createDiv('pip-task-capture');
 		this.quick = capture.createEl('input', { type: 'text', attr: { 'aria-label': 'Ny opgave', maxlength: '200' } });
 		this.quickProject = capture.createEl('select', { cls: 'dropdown', attr: { 'aria-label': 'Projekt til ny opgave' } });
 		this.add = capture.createEl('button', { type: 'button', text: 'Tilføj' });
@@ -106,8 +106,8 @@ export class TaskView extends ItemView {
 			if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); void this.quickAdd(); }
 		});
 		this.registerDomEvent(this.add, 'click', () => { void this.quickAdd(); });
-		const filters = main.createDiv('py-task-filters');
-		const query = filters.createDiv('py-task-query');
+		const filters = main.createDiv('pip-task-filters');
+		const query = filters.createDiv('pip-task-query');
 		setIcon(query.createSpan(), 'search');
 		this.search = query.createEl('input', { type: 'search', attr: { placeholder: 'Søg i listen', 'aria-label': 'Søg i listen' } });
 		this.status = filters.createEl('select', { cls: 'dropdown', attr: { 'aria-label': 'Opgavestatus' } });
@@ -117,14 +117,14 @@ export class TaskView extends ItemView {
 		this.status.value = this.overview ? 'open' : 'all';
 		this.registerDomEvent(this.search, 'input', () => this.filter());
 		this.registerDomEvent(this.status, 'change', () => this.draw());
-		this.results = main.createDiv('py-task-results');
+		this.results = main.createDiv('pip-task-results');
 		this.registerEvent(this.plugin.mapChanges.on('change', () => this.refresh()));
 		this.register(() => { this.generation++; this.refresh.cancel(); this.filter.cancel(); root.remove(); });
 		return this.loadWeek();
 	}
 
 	private arrow(nav: HTMLElement, delta: number): HTMLButtonElement {
-		const button = nav.createEl('button', { cls: 'py-task-icon', type: 'button', attr: { 'aria-label': delta < 0 ? 'Forrige uge' : 'Næste uge' } });
+		const button = nav.createEl('button', { cls: 'pip-task-icon', type: 'button', attr: { 'aria-label': delta < 0 ? 'Forrige uge' : 'Næste uge' } });
 		setIcon(button, delta < 0 ? 'chevron-left' : 'chevron-right');
 		this.registerDomEvent(button, 'click', () => this.go(addDays(this.date, delta), this.period));
 		return button;
@@ -228,7 +228,7 @@ export class TaskView extends ItemView {
 			all: 'Alle opgaver', inbox: 'Uden dato' }[this.period];
 		this.heading.empty();
 		this.heading.createEl('h2', { text: title });
-		if (singles) this.heading.createSpan({ cls: 'py-day-muted', text: `Åbne enkeltopgaver ${this.period === 'earlier' ? 'før' : 'efter'} ${day}.` });
+		if (singles) this.heading.createSpan({ cls: 'pip-day-muted', text: `Åbne enkeltopgaver ${this.period === 'earlier' ? 'før' : 'efter'} ${day}.` });
 		this.status.hidden = singles;
 		if (this.quick.parentElement) this.quick.parentElement.hidden = singles;
 		this.quickProject.hidden = !this.overview;
@@ -245,7 +245,7 @@ export class TaskView extends ItemView {
 		if (this.overview) {
 			const open = matches.filter(row => !row.done);
 			const text = openTasksLabel(open.length) + (this.period === 'all' ? ` · ${open.filter(row => !row.date).length} uden dato` : '');
-			this.heading.createSpan({ text, cls: 'py-day-muted', attr: { role: 'status' } });
+			this.heading.createSpan({ text, cls: 'pip-day-muted', attr: { role: 'status' } });
 		} else if (!singles && matches.length) taskProgress(this.heading, matches);
 		const status = this.status.value;
 		const visible = singles || status === 'all' ? matches : matches.filter(row => row.done === (status === 'done'));
@@ -264,7 +264,7 @@ export class TaskView extends ItemView {
 			}
 		}
 		if (!visible.length && !this.data.errors.length) {
-			const empty = this.results.createDiv({ cls: 'py-task-empty', attr: { role: 'status' } });
+			const empty = this.results.createDiv({ cls: 'pip-task-empty', attr: { role: 'status' } });
 			const filtered = query || this.project || (!singles && status !== 'all' && rows.length);
 			setIcon(empty.createSpan(), filtered ? 'search' : 'list-checks');
 			empty.createEl('p', { text: filtered ? 'Ingen opgaver matcher dine filtre.' : this.overview ? 'Skriv din første opgave ovenfor.' : singles ? 'Ingen åbne enkeltopgaver.' :

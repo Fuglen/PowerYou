@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { createServer, type ServerResponse } from 'node:http';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { today } from '../core/data/dates';
-import { dailyOverview, powerYou } from './tools';
+import { dailyOverview, createMcpServer } from './tools';
 import { vault } from './vault';
 
 interface Options {
@@ -13,7 +13,7 @@ interface Options {
 	model?: string;
 }
 
-export function createPowerYouServer({ root, token, writable, ollama, model }: Options) {
+export function createPipServer({ root, token, writable, ollama, model }: Options) {
 	if (!/^\S{32,}$/.test(token)) throw new Error('MCP_TOKEN must contain at least 32 non-space characters');
 	const auth = Buffer.from('Bearer ' + token);
 	const files = vault(root);
@@ -69,7 +69,7 @@ export function createPowerYouServer({ root, token, writable, ollama, model }: O
 		if (req.url === '/briefing') { void briefing(res); return; }
 		if (req.url !== '/mcp') return void res.writeHead(404).end();
 
-		const server = powerYou(files, writable);
+		const server = createMcpServer(files, writable);
 		const transport = new StreamableHTTPServerTransport({
 			sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: 65536,
 		});
