@@ -1,0 +1,9 @@
+**
+!package.json
+!package-lock.json
+!packages/
+packages/*
+!packages/core/
+!packages/core/**/*.ts
+!packages/mcp-server/
+!packages/mcp-server/*.ts

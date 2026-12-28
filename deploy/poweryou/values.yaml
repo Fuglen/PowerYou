@@ -1,0 +1,36 @@
+# Install once in a dedicated namespace. Supply a pre-existing Secret.
+secretName: poweryou
+storageClass: ""
+nodeSelector: {}
+# Extra callers allowed to reach one service, e.g. a VPN proxy pod.
+clients:
+  mcp: []
+  ollama: []
+  couchdb: []
+mcp:
+  image: ghcr.io/fuglen/poweryou-mcp:master
+  write: false
+  folder: PowerYou
+  storage: 5Gi
+  resources:
+    requests: { cpu: 50m, memory: 96Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+sync:
+  image: ghcr.io/vrtmrz/livesync-cli:1.0.40-cli
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 768Mi }
+couchdb:
+  image: couchdb:3.5.1
+  database: poweryou-test
+  storage: 10Gi
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: 1, memory: 1Gi }
+ollama:
+  image: ollama/ollama:0.18.3
+  model: qwen3:4b
+  storage: 10Gi
+  resources:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { cpu: 4, memory: 10Gi }

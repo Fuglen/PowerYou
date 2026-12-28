@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: poweryou-ollama
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: poweryou-ollama }
+  template:
+    metadata:
+      labels: { app: poweryou-ollama }
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: {{ .Values.nodeSelector | toJson }}
+      securityContext: { fsGroup: 1000, runAsUser: 1000, runAsGroup: 1000, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: ollama
+          image: {{ .Values.ollama.image | quote }}
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          ports: [{ containerPort: 11434 }]
+          env:
+            - { name: HOME, value: /data }
+            - { name: OLLAMA_HOST, value: "0.0.0.0:11434" }
+            - { name: OLLAMA_NO_CLOUD, value: "1" }
+            - { name: OLLAMA_NUM_PARALLEL, value: "1" }
+            - { name: OLLAMA_MAX_LOADED_MODELS, value: "1" }
+            - { name: OLLAMA_DEBUG, value: "false" }
+            - { name: MODEL, value: {{ .Values.ollama.model | quote }} }
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - /bin/sh
+                  - -ec
+                  - |
+                    export OLLAMA_HOST=127.0.0.1:11434
+                    for i in $(seq 1 60); do ollama list >/dev/null 2>&1 && break; sleep 1; done
+                    ollama show "$MODEL" >/dev/null 2>&1 || ollama pull "$MODEL"
+          readinessProbe:
+            exec:
+              command: ["/bin/sh", "-ec", 'OLLAMA_HOST=127.0.0.1:11434 ollama show "$MODEL" >/dev/null']
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources: {{ .Values.ollama.resources | toJson }}
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: poweryou-ollama }

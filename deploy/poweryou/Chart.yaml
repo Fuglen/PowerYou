@@ -1,0 +1,5 @@
+apiVersion: v2
+name: poweryou
+description: PowerYou MCP, LiveSync, CouchDB and CPU-only Ollama
+version: 0.1.0
+type: application

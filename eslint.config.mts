@@ -6,6 +6,7 @@ export default defineConfig(
 	globalIgnores([
 		'node_modules',
 		'tests/**/*.mjs',
+		'deploy/**',
 		'dist',
 		'esbuild.config.mjs',
 		'version-bump.mjs',
@@ -31,7 +32,12 @@ export default defineConfig(
 	},
 	...obsidianmd.configs.recommended,
 	{
-		files: ['src/settings.ts'],
+		files: ['packages/mcp-server/**/*.ts'],
+		languageOptions: { globals: globals.node },
+		rules: { 'obsidianmd/no-nodejs-modules': 'off', 'no-restricted-globals': 'off' },
+	},
+	{
+		files: ['packages/obsidian-plugin/settings.ts'],
 		rules: {
 			// The installed public API is 1.12.3; declarative settings are not exposed yet.
 			'obsidianmd/settings-tab/prefer-setting-definitions': 'off',

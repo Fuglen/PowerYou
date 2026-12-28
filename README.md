@@ -2,6 +2,10 @@
 
 En dansk journal med Power Map-kalender og Power Tracking i Obsidian. Journalen åbnes som en almindelig Markdown-note med en klikbar dagsoversigt.
 
+## Kode og serverdrift
+
+`packages/core` indeholder fælles regler for datoer, refleksioner, opgaver, kalender og tracking. `packages/obsidian-plugin` indeholder Obsidian-visninger og filadgang med `src/main.ts` som indgang. `packages/mcp-server` er den valgfrie Node-server. Se [installation med Argo CD, Ollama og CouchDB](deploy/README.md). Pluginet kan fortsat bruges offline uden server.
+
 ## Kom i gang
 
 1. Genindlæs Obsidian, og aktivér **PowerYou** under **Indstillinger → Fællesskabsplugins**.

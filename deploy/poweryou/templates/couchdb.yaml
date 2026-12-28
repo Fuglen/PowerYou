@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: poweryou-couchdb
+data:
+  single.ini: |
+    {{- .Files.Get "couch.ini" | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: poweryou-couchdb
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: poweryou-couchdb }
+  template:
+    metadata:
+      labels: { app: poweryou-couchdb }
+      annotations:
+        configHash: {{ .Files.Get "couch.ini" | sha256sum | quote }}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: {{ .Values.nodeSelector | toJson }}
+      securityContext: { fsGroup: 5984, runAsUser: 5984, runAsGroup: 5984, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: couchdb
+          image: {{ .Values.couchdb.image | quote }}
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          env:
+            - { name: COUCHDB_USER, value: admin }
+            - name: COUCHDB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ .Values.secretName }}, key: admin-password }
+          ports: [{ containerPort: 5984 }]
+          readinessProbe:
+            tcpSocket: { port: 5984 }
+          resources: {{ .Values.couchdb.resources | toJson }}
+          volumeMounts:
+            - { name: data, mountPath: /opt/couchdb/data }
+            - { name: config, mountPath: /opt/couchdb/etc/local.d/single.ini, subPath: single.ini, readOnly: true }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: poweryou-couchdb }
+        - name: config
+          configMap: { name: poweryou-couchdb }

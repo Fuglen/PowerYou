@@ -1,0 +1,45 @@
+{{- range $name, $port := dict "mcp" 3000 "ollama" 11434 "couchdb" 5984 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: poweryou-{{ $name }}
+spec:
+  selector: { app: poweryou-{{ $name }} }
+  ports:
+    - { name: http, port: {{ $port }}, targetPort: {{ $port }} }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: poweryou-{{ $name }}
+spec:
+  podSelector:
+    matchLabels: { app: poweryou-{{ $name }} }
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - { protocol: TCP, port: {{ $port }} }
+      from:
+        - podSelector:
+            matchLabels: { app: poweryou-mcp }
+        {{- with index $.Values.clients $name }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: poweryou-{{ $name }}
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with $.Values.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ (index $.Values $name).storage }}
+{{ end }}

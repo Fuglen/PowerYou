@@ -13,7 +13,7 @@ export function getFrontMatterInfo(content) {
 }
 `;
 const compiled = await build({
-	stdin: { contents: `export * from './src/data/dates'; export * from './src/data/store'; export * from './src/data/template'; export * from './src/data/reflections'; export * from './src/data/paths'; export * from 'obsidian';`, resolveDir: process.cwd() },
+	stdin: { contents: `export * from './packages/core/data/dates'; export * from './packages/obsidian-plugin/data/store'; export * from './packages/obsidian-plugin/data/template'; export * from './packages/core/data/reflections'; export * from './packages/obsidian-plugin/data/paths'; export * from 'obsidian';`, resolveDir: process.cwd() },
 	bundle: true, write: false, format: 'esm', platform: 'node',
 	plugins: [{ name: 'obsidian-host', setup(builder) {
 		builder.onResolve({ filter: /^obsidian$/ }, () => ({ path: 'obsidian', namespace: 'host' }));
