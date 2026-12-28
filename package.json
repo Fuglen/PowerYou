@@ -1,14 +1,17 @@
 {
-	"name": "obsidian-sample-plugin",
-	"version": "1.0.0",
-	"description": "This is a sample plugin for Obsidian (https://obsidian.md)",
+	"name": "power-you",
+	"version": "0.6.0",
+	"description": "Danske daglige journaler og en Power Map-kalender med farver, dagens vigtigste og aftaler.",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
 		"version": "node version-bump.mjs && git add manifest.json versions.json",
-		"lint": "eslint ."
+		"lint": "eslint .",
+		"test": "node --test tests/*.test.mjs",
+		"build:mcp": "tsc --noEmit && esbuild packages/mcp-server/main.ts --bundle --platform=node --packages=external --format=esm --outfile=dist/server.mjs",
+		"start:mcp": "node dist/server.mjs"
 	},
 	"keywords": [],
 	"license": "0-BSD",
@@ -23,5 +26,10 @@
 		"obsidian": "latest",
 		"typescript": "^5.8.3",
 		"typescript-eslint": "^8.59.1"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/sdk": "1.32.3",
+		"yaml": "2.9.1",
+		"zod": "4.6.7"
 	}
 }

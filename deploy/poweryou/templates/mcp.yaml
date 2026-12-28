@@ -1,0 +1,94 @@
+{{- if not (regexMatch "^[a-zA-Z0-9 _-]+$" .Values.mcp.folder) }}{{ fail "Use a single PowerYou folder name" }}{{ end }}
+{{- if not (regexMatch "^[a-z][a-z0-9-]+$" .Values.couchdb.database) }}{{ fail "Invalid CouchDB name" }}{{ end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: poweryou-init
+data:
+  bootstrap.mjs: |
+    {{- .Files.Get "bootstrap.mjs" | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: poweryou-mcp
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: poweryou-mcp }
+  template:
+    metadata:
+      labels: { app: poweryou-mcp }
+      annotations:
+        configHash: {{ .Files.Get "bootstrap.mjs" | sha256sum | quote }}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: {{ .Values.nodeSelector | toJson }}
+      securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
+      initContainers:
+        - name: bootstrap
+          image: {{ .Values.mcp.image | quote }}
+          imagePullPolicy: Always
+          command: [node, /init/bootstrap.mjs]
+          securityContext: &security { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          env:
+            - { name: FOLDER, value: {{ .Values.mcp.folder | quote }} }
+            - { name: DATABASE, value: {{ .Values.couchdb.database | quote }} }
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ .Values.secretName }}, key: admin-password }
+            - name: SYNC_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ .Values.secretName }}, key: sync-password }
+          resources: {{ .Values.mcp.resources | toJson }}
+          volumeMounts:
+            - { name: init, mountPath: /init, readOnly: true }
+            - { name: data, mountPath: /vault, subPath: vault-{{ .Values.couchdb.database }} }
+      containers:
+        - name: mcp
+          image: {{ .Values.mcp.image | quote }}
+          imagePullPolicy: Always
+          securityContext: *security
+          ports: [{ containerPort: 3000 }]
+          env:
+            - name: MCP_TOKEN
+              valueFrom:
+                secretKeyRef: { name: {{ .Values.secretName }}, key: mcp-token }
+            - { name: MCP_WRITE, value: {{ .Values.mcp.write | quote }} }
+            - { name: POWERYOU_ROOT, value: /notes }
+            - { name: OLLAMA_MODEL, value: {{ .Values.ollama.model | quote }} }
+            - { name: OLLAMA_URL, value: "http://poweryou-ollama:11434" }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 3000 }
+          resources: {{ .Values.mcp.resources | toJson }}
+          volumeMounts:
+            - { name: data, mountPath: /notes, subPath: {{ printf "vault-%s/%s" .Values.couchdb.database .Values.mcp.folder | quote }}, readOnly: {{ not .Values.mcp.write }} }
+        - name: livesync
+          image: {{ .Values.sync.image | quote }}
+          securityContext: *security
+          env:
+            - { name: LIVESYNC_DB_PATH, value: /data }
+            - { name: DATABASE, value: {{ .Values.couchdb.database | quote }} }
+            - name: SYNC_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ .Values.secretName }}, key: sync-password }
+          command: [/bin/sh, -ec]
+          args:
+            - |
+              umask 077
+              node -e 'require("node:fs").writeFileSync("/tmp/settings.json", JSON.stringify({
+                couchDB_URI:"http://poweryou-couchdb:5984", couchDB_USER:"poweryou",
+                couchDB_PASSWORD:process.env.SYNC_PASSWORD, couchDB_DBNAME:process.env.DATABASE,
+                isConfigured:true, liveSync:true, lessInformationInLog:true
+              }))'
+              exec livesync-cli --vault /vault --settings /tmp/settings.json daemon
+          resources: {{ .Values.sync.resources | toJson }}
+          volumeMounts:
+            - { name: data, mountPath: /vault, subPath: vault-{{ .Values.couchdb.database }} }
+            - { name: data, mountPath: /data, subPath: sync-{{ .Values.couchdb.database }} }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: poweryou-mcp }
+        - name: init
+          configMap: { name: poweryou-init }

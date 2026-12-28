@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: poweryou
+  namespace: argocd
+spec:
+  project: fuglen
+  source:
+    repoURL: https://github.com/Fuglen/PowerYou.git
+    targetRevision: master
+    path: deploy/poweryou
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: fuglen
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

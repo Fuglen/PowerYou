@@ -1,0 +1,106 @@
+# PowerYou på Kubernetes
+
+Helm-chartet i [poweryou](poweryou) kan læses direkte af Argo CD. Brug ét chart i et dedikeret namespace. [argocd.yaml](argocd.yaml) peger på `master` i Fuglen/PowerYou og på det cluster, hvor Argo kører. Tilpas repo, revision, projekt og destination før brug.
+
+## Hvad der kører
+
+| Tjeneste i namespace poweryou | Funktion | Lager |
+|---|---|---|
+| `poweryou-mcp:3000` | Streamable HTTP på `/mcp`, dansk morgenoverblik på `/briefing`, status på `/healthz` | 5 GiB til noter og LiveSync |
+| `poweryou-ollama:11434` | Ollama på CPU med Qwen3 4B. Henter modellen fra Ollamas register ved første start | 10 GiB |
+| `poweryou-couchdb:5984` | Enkeltstående CouchDB til en separat Self-hosted LiveSync-database | 10 GiB |
+
+LiveSync CLI kører som ekstra container i MCP-podden. De deler én disk. LiveSync oversætter mellem CouchDB og filer, mens MCP kun monterer mappen `PowerYou`. Kun initialiseringen og CouchDB får administratoradgang. MCP har ingen databasekodeord og anvender kun kendte notestier. Obsidian-pluginet har fortsat ingen afhængighed af serveren.
+
+Alle tjenester er interne. Der oprettes ingen offentlig DNS, Ingress eller ekstern load balancer. Chartet kræver en CNI, der håndhæver NetworkPolicy. Kun MCP-podden må som udgangspunkt kontakte de tre tjenester. Hold namespace og podlabels under adgangskontrol. Især Ollamas HTTP-API kræver ingen nøgle. Kald i clusteret bruger HTTP. Brug et betroet privat net eller mTLS ved følsomme data.
+
+## Første installation med testdata
+
+1. Læg ændringerne på den gren, Argo læser. [GitHub Actions](../.github/workflows/mcp.yml) tester containerne og publicerer efter en vellykket kørsel på `master` til `ghcr.io/fuglen/poweryou-mcp` med både commit-SHA og `master`. Første gang skal imaget være tilgængeligt, før podden kan starte. Giv namespace adgang via en imagePullSecret på standard-servicekontoen, hvis pakken er privat. Husk at give Argo læseadgang til et privat repo.
+2. Vælg StorageClass med vedvarende diske og en node med plads i [values.yaml](poweryou/values.yaml). Standard er clusterets StorageClass og fri placering. Til AX102 kan du bruge `nodeSelector` med den faktiske værdi af `kubernetes.io/hostname`. Ressourcer er startværdier. Ollama har et loft på 4 CPU og 10 GiB, én parallel forespørgsel og én indlæst model. Test under realistisk belastning.
+3. Opret et Secret med navnet `poweryou` i et separat namespace. Brug gerne jeres secret manager. Nedenstående Bash-eksempel opretter nye, tilfældige nøgler ved første installation. Gem dem i en sikker backup. Kør kun på det tilsigtede cluster.
+
+```bash
+kubectl config current-context
+kubectl create namespace poweryou
+kubectl -n poweryou create secret generic poweryou \
+  --from-file=admin-password=<(openssl rand -hex 32 | tr -d '\n') \
+  --from-file=sync-password=<(openssl rand -hex 32 | tr -d '\n') \
+  --from-file=mcp-token=<(openssl rand -hex 32 | tr -d '\n')
+```
+
+4. Validér og opret Argo-applikationen. Alternativt kan jeres eksisterende Argo-opsætning pege direkte på `deploy/poweryou`. Chartet læser ingen hemmeligheder under rendering.
+
+```bash
+helm lint deploy/poweryou
+helm template poweryou deploy/poweryou --namespace poweryou
+kubectl apply -f deploy/argocd.yaml
+kubectl -n poweryou get pods,pvc
+```
+
+5. Vent på modelhentning og tre klar-markerede deployments. Hvis CouchDB endnu ikke er klar, prøver Kubernetes automatisk init-containeren igen. Test på egen maskine via port-forward.
+
+```bash
+kubectl -n poweryou port-forward svc/poweryou-mcp 3000:3000
+```
+
+I en anden terminal kan du teste med en klient, der understøtter Streamable HTTP og en Bearer-header. Undgå at kopiere nøglen ind i chat eller Git.
+
+```bash
+export MCP_TOKEN="$(kubectl -n poweryou get secret poweryou -o jsonpath='{.data.mcp-token}' | base64 -d)"
+curl -fsS http://127.0.0.1:3000/healthz
+curl -fsS -X POST -H "Authorization: Bearer $MCP_TOKEN" http://127.0.0.1:3000/briefing
+curl -fsS -H "Authorization: Bearer $MCP_TOKEN" -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
+  http://127.0.0.1:3000/mcp
+unset MCP_TOKEN
+```
+
+MCP er stateless og accepterer kun POST uden browser-Origin. Kun `GET /healthz` kan kaldes uden nøgle. Et kald til `POST /briefing` sender dagens fokus, åbne opgavers titler og tidspunkter samt dagens aftaler til den interne Ollama. Den får ingen værktøjer til at skrive, ingen fritekst fra journalen og ingen refleksionssvar. Kontrollér selv opsummeringen. Ved utilgængelig AI kan MCP stadig bruges.
+
+## Forbind Obsidian
+
+Begynd med en **ny test-vault** med mappen `PowerYou` og uden anden synkronisering. Bootstrap opretter databasen `poweryou-test` og brugeren `poweryou` med adgang til denne database. Den tilpasser ikke rettigheder på eksisterende databaser. Adgangskoden er værdien af `sync-password`. Brug eventuelt en separat lokal port-forward til `svc/poweryou-couchdb 5984:5984` og adressen `http://127.0.0.1:5984` på samme computer. Brug ellers en privat HTTPS-proxy. Konfigurér [Self-hosted LiveSync](https://github.com/vrtmrz/obsidian-livesync) med samme database og bruger. Vælg almindelig CouchDB-synkronisering. Testopsætningen bruger ingen ende-til-ende-kryptering. Den synkroniserede kopi og CLI-tilstanden indeholder private data i klartekst. Slå lagringskryptering og backup til før brug af personlige noter.
+
+Opret en testopgave i Obsidian og forespørg `get_tasks`. Verificér at begge klienter ser samme data. Først derefter kan du sætte `mcp.write: true` i Git. Det giver alle indehavere af MCP-nøglen adgang til de fire skriveværktøjer. Tjek i en separat testjournal, at en refleksion kommer tilbage i Obsidian. En kvittering bekræfter en lokal filændring. Synkronisering sker efterfølgende, og samtidige redigeringer fra andre klienter kan give konflikter. Kør én replika og behold Recreate.
+
+**Eksisterende vault**. Tilslut aldrig standardopsætningen til en eksisterende krypteret eller gendannet database. Afprøv en backup i en separat installation. Tilpas [CLI-indstillingerne](https://github.com/vrtmrz/obsidian-livesync/blob/main/src/apps/cli/README.md) til samme kryptering, filnavne og synkroniseringsregler som klienten. En etableret database kan kræve en indledende hentning til tomt lager. Skift ikke database som en migrationsmetode. Mappen med noter og klientens arbejdsmappe er adskilt pr. databasenavn. En manglende eller forældet synkronisering kan give tomme eller forældede svar.
+
+## Værktøjer og Home Assistant
+
+| Værktøj | Argumenter |
+|---|---|
+| `get_daily_overview` | Valgfri `date` i formatet YYYY-MM-DD. Standard er i dag i Europe/Copenhagen |
+| `get_tasks` | Åbne opgaver. Brug enten `date` eller `undated: true`, ellers alle projekter og næste åbne gentagelse |
+| `create_task` | `title`, evt. `date` og `project` som farve-id. Uden dato lander den i indbakken |
+| `complete_task` | `id` og den viste `date` ved planlagte opgaver |
+| `add_reflection` | `section` med værdien `gratitude`, `wins` eller `improvements`, plus `text` og evt. `date` |
+| `set_morning_mood` | `mood` fra 0 til 100 samt evt. `date`. Overskriver ikke et andet tal |
+
+Til Home Assistant kan en REST-kommando kalde `/briefing` med en nøgle i HA's secrets. Den eksisterende [MCP-klient](https://www.home-assistant.io/integrations/mcp/) kræver en agent med værktøjsstøtte. Hvis klienten kun har OAuth, skal en privat proxy autentificere klienten og tilføje Bearer-headeren til MCP. Der er ingen OAuth-server i dette chart. Åbn kun for den specifikke proxy via `clients.mcp`, f.eks. følgende ekstra Helm-værdier. Giv kun adgang til Ollama eller CouchDB via egne regler og adgangskontrol efter behov.
+
+```yaml
+clients:
+  mcp:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: private-gateway
+      podSelector:
+        matchLabels:
+          app: poweryou-proxy
+```
+
+## Opdatering og test
+
+Fastlås `mcp.image` til den publicerede commit-SHA i Git ved opdatering. Argo registrerer ikke et nyt image bag et uændret `master`-tag. Bevar de tre PVC'er og sikkerhedskopiér dem separat. Sletning af namespace sletter også PVC'erne. Skift af `sync-password` kræver også en ændring af brugeren i CouchDB. Genstart berørte pods efter ændringer i Secret.
+
+```bash
+npm ci
+npm run build:mcp
+docker build -t poweryou-mcp:local-test -f packages/mcp-server/Dockerfile .
+bash tests/containers.sh
+# Valgfrit. Henter Ollama og modellen på flere GB og bruger kun testdata.
+bash tests/briefing.sh
+```
+
+Til lokal kørsel uden Docker skal du sætte `POWERYOU_ROOT` til selve PowerYou-mappen i en testkopi og `MCP_TOKEN` til mindst 32 tilfældige tegn. Kør `npm run build:mcp && npm run start:mcp`. Standardbinding er 127.0.0.1. `MCP_WRITE=true` aktiverer skrivning. `OLLAMA_URL` og `OLLAMA_MODEL` aktiverer briefing.
