@@ -9,7 +9,7 @@ cleanup() {
   docker rm -fv "$name-mcp" "$name-sync" "$name-db" >/dev/null 2>&1 || true
   docker network rm "$name" >/dev/null
   docker volume rm "$name" "$name-data" >/dev/null
-  rm -f "$config"/{manifest,launch,fetch}
+  rm -f "$config"/{manifest,launch,fetch,ready,single.ini}
   rmdir "$config"
 }
 helm template pip "$chart" -f "$chart/values-fuglen.yaml" > "$config/manifest"
@@ -17,6 +17,10 @@ sync_image=$(node --input-type=module -e '
   import { parseAllDocuments } from "yaml";
   import {readFileSync, writeFileSync} from "node:fs";
   const docs = parseAllDocuments(readFileSync(process.argv[1],"utf8")).map(doc => doc.toJS());
+  const couch = docs.find(d=>d.kind==="Deployment" && d.metadata.name==="pip-couchdb").spec.template.spec.containers[0];
+  const ini = docs.find(d=>d.kind==="ConfigMap" && d.metadata.name==="pip-couchdb").data["single.ini"];
+  writeFileSync(process.argv[2]+"/single.ini", ini, { mode: 0o644 });
+  writeFileSync(process.argv[2]+"/ready", couch.readinessProbe.exec.command[2]);
   const pod = docs.find(d=>d.kind==="Deployment" && d.metadata.name==="pip-mcp").spec.template.spec;
   const sync = pod.containers.find(c=>c.name==="livesync");
   writeFileSync(process.argv[2]+"/launch", sync.args[0]);
@@ -34,16 +38,22 @@ export MCP_TOKEN=$(openssl rand -hex 24)
 export DATABASE=pip-test FOLDER=pip
 docker run -d --name "$name-db" --network "$name" --network-alias pip-couchdb \
   --user 5984:5984 --cap-drop ALL -e COUCHDB_USER=admin -e COUCHDB_PASSWORD \
-  -v "$PWD/$chart/couch.ini:/opt/couchdb/etc/local.d/single.ini:ro" couchdb:3.5.1 >/dev/null
+  -v "$config/single.ini:/opt/couchdb/etc/local.d/single.ini:ro" couchdb:3.5.1 >/dev/null
 docker run --network none --rm --user 0:0 -v "$name:/vault" -v "$name-data:/data" "$image" \
   node -e 'for (const path of ["/vault","/data"]) require("fs").chownSync(path,1000,1000)'
-sleep 5
+for attempt in {1..30}; do
+  if docker exec "$name-db" /bin/sh -ec "$(cat "$config/ready")" 2>/dev/null; then break; fi
+  if [[ $attempt == 30 ]]; then echo "CouchDB readiness check failed"; exit 1; fi
+  sleep 1
+done
 bootstrap() {
   docker run --rm --network "$name" --cap-drop ALL -v "$name:/vault" -e ADMIN_PASSWORD -e SYNC_PASSWORD -e DATABASE -e FOLDER \
     -v "$PWD/$chart/bootstrap.mjs:/bootstrap.mjs:ro" "$image" node /bootstrap.mjs
 }
 bootstrap || { docker logs "$name-db" 2>&1 |tail -14; exit 1; }
 bootstrap
+docker run --rm --network "$name" --cap-drop ALL -e ADMIN_PASSWORD -e SYNC_PASSWORD -e DATABASE \
+  -v "$PWD/tests/couchdb.mjs:/check.mjs:ro" "$image" node /check.mjs
 sync_options=(--network "$name" --cap-drop ALL --user 1000:1000 -e SYNC_PASSWORD -e DATABASE
   -v "$PWD/$chart/livesync.mjs:/init/livesync.mjs:ro" --entrypoint /bin/sh)
 # Model an Obsidian client that has rebuilt and locked this test database.

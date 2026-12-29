@@ -93,11 +93,34 @@ MCP er stateless og accepterer kun POST uden browser-Origin. Kun `GET /healthz` 
 
 ## Forbind Obsidian
 
-Begynd med en **ny test-vault** med mappen `pip` og uden anden synkronisering. Bootstrap opretter databasen `pip-test` og brugeren `pip` med adgang til denne database. Den tilpasser ikke rettigheder på eksisterende databaser. Adgangskoden er værdien af `sync-password`. Brug `https://sync.fuglen.tv` som serveradresse, når DNS og certifikater er klar. Til lokal test kan du bruge port-forward til `svc/pip-couchdb 5984:5984` og adressen `http://127.0.0.1:5984` på samme computer. Konfigurér [Self-hosted LiveSync](https://github.com/vrtmrz/obsidian-livesync) med samme database og bruger. Vælg almindelig CouchDB-synkronisering. Testopsætningen bruger ingen ende-til-ende-kryptering. Den synkroniserede kopi og CLI-tilstanden indeholder private data i klartekst. Slå lagringskryptering og backup til før brug af personlige noter.
+Chartet anvender de ni [CouchDB-indstillinger fra Reddit-guiden](https://www.reddit.com/r/selfhosted/comments/1eo7knj/guide_obsidian_with_free_selfhosted_instant_sync/) via [couch.ini](pip/couch.ini). CouchDB kører på én node med en ikke-partitioneret database. Kubernetes kontrollerer [`/_up`](https://docs.couchdb.org/en/stable/api/server/common.html#up) med godkendelse inde i containeren. Du behøver ikke konfigurere serveren manuelt i Fauxton.
+
+Guiden bruger serverens administratorkonto i Obsidian. Her håndterer Kubernetes oprettelsen af databasen, så Obsidian og CLI'en kan bruge `pip`. Brug kun `sync-password` på enhederne. LiveSync-funktioner til serverkonfiguration og genopbygning af hele fjernserverens database kræver yderligere rettigheder.
+
+Bootstrap opretter `pip-test`, og LiveSync i MCP-podden bruger allerede databasen. Selv den første Obsidian-enhed skal derfor tilsluttes som **ekstra enhed**. I [LiveSync 1.0.59](https://github.com/vrtmrz/obsidian-livesync/blob/1.0.59/src/modules/features/SetupManager.ts#L545-L555) planlægger valget af første enhed en genopbygning af serverens database.
+
+1. Brug en ny test-vault med mappen `pip` og uden anden synkronisering. Vælg **I am adding a device to an existing synchronisation setup** → **Configure a remote manually** i Self-hosted LiveSync.
+2. Vælg samme kryptering som i CLI'en. Denne testopsætning har **End-to-End Encryption** slået fra. Vælg **CouchDB**.
+3. Angiv `https://sync.fuglen.tv` i **URL**, `pip-test` i **Database Name**, `pip` i **Username** og værdien af `sync-password` i **Password**. Databasenavnet skal kun stå i sit eget felt.
+4. Vælg **Connect to existing database and continue**. Hvis du bliver spurgt om retningen, vælg **Join this device**. Følg vejledningen om genstart og **Fetch**. Kontrollér filerne, før du aktiverer automatisk synkronisering i **Sync Settings**.
+
+Til lokal test kan du bruge port-forward til `svc/pip-couchdb 5984:5984` og adressen `http://127.0.0.1:5984` på samme computer. Den synkroniserede kopi og CLI-tilstanden indeholder private data i klartekst. Slå lagringskryptering og backup til før brug af personlige noter.
 
 Opret en testopgave i Obsidian og forespørg `get_tasks`. Verificér at begge klienter ser samme data. Først derefter kan du sætte `mcp.write: true` i Git. Det giver alle indehavere af MCP-nøglen adgang til de fire skriveværktøjer. Tjek i en separat testjournal, at en refleksion kommer tilbage i Obsidian. En kvittering bekræfter en lokal filændring. Synkronisering sker efterfølgende, og samtidige redigeringer fra andre klienter kan give konflikter. Kør én replika og behold Recreate.
 
 **Eksisterende vault**. Tilslut aldrig standardopsætningen til en eksisterende krypteret eller gendannet database. Afprøv en backup i en separat installation. Tilpas [CLI-indstillingerne](https://github.com/vrtmrz/obsidian-livesync/blob/main/src/apps/cli/README.md) til samme kryptering, filnavne og synkroniseringsregler som klienten. En etableret database kan kræve en indledende hentning til tomt lager. Skift ikke database som en migrationsmetode. Mappen med noter og klientens arbejdsmappe er adskilt pr. databasenavn. En manglende eller forældet synkronisering kan give tomme eller forældede svar.
+
+### Fejl 401 med `You are not a server admin`
+
+Brugeren `pip` kan læse og skrive noter. [CouchDB kræver serveradministratorrettigheder](https://docs.couchdb.org/en/stable/api/database/security.html) for at oprette eller slette selve databasen. Behold `pip` i Obsidian. Kontrollér først læseadgangen fra din computer. Indtast værdien af `sync-password`, når curl spørger. Kommandoen viser kun HTTP-status.
+
+```bash
+curl -sS -u pip -o /dev/null -w 'HTTP %{http_code}\n' 'https://sync.fuglen.tv/pip-test/_changes?limit=1'
+```
+
+- **200** betyder, at brugeren kan læse ændringer. Kontrollér den aktive forbindelse i LiveSync. Annullér en eventuel planlagt **Rebuild**. Hvis testdataene i CouchDB er komplette, og du har sikret lokale ændringer, kan du vælge **Maintenance** → **Reset Synchronisation on This Device** → **Schedule and Restart**. Det genopbygger den lokale synkronisering fra serveren.
+- **401 eller 403** på dette læsekald kræver kontrol af brugernavn, kodeord og medlemskab af `pip-test`. Bootstrap ændrer hverken eksisterende brugeres kodeord eller eksisterende databasers rettigheder.
+- Se efter den afviste metode og sti i loggen for `pip-couchdb`. `PUT /pip-test/` forsøger at oprette databasen, og `DELETE /pip-test/` forsøger at slette den. En sti med et dokument-id efter databasenavnet er derimod et dokumentkald.
 
 ## Værktøjer og Home Assistant
 

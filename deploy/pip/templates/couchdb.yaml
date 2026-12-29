@@ -35,7 +35,19 @@ spec:
                 secretKeyRef: { name: {{ .Values.secretName }}, key: admin-password }
           ports: [{ containerPort: 5984 }]
           readinessProbe:
-            tcpSocket: { port: 5984 }
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  # Send the header on stdin to keep credentials out of curl's arguments.
+                  auth=$(printf '%s:%s' "$COUCHDB_USER" "$COUCHDB_PASSWORD" | base64 -w0)
+                  printf 'Authorization: Basic %s\n' "$auth" |
+                    curl -fsS --noproxy '*' --max-time 8 -H @- http://127.0.0.1:5984/_up |
+                    grep -q '"status":"ok"'
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
           resources: {{ .Values.couchdb.resources | toJson }}
           volumeMounts:
             - { name: data, mountPath: /opt/couchdb/data }
