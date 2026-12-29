@@ -22,6 +22,8 @@ jobs:
           npm run build:mcp
           npm test
           helm lint deploy/pip
+          helm lint deploy/pip -f deploy/pip/values-fuglen.yaml
+          node tests/ingress.mjs
           docker build -t pip-mcp:local-test -f packages/mcp-server/Dockerfile .
           bash tests/containers.sh
       - if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'

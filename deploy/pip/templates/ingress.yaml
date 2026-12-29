@@ -1,0 +1,51 @@
+{{- if .Values.ingress.enabled }}
+{{- $ingress := .Values.ingress }}
+{{- $sync := required "Set ingress.couchdbHost" $ingress.couchdbHost }}
+{{- $mcp := required "Set ingress.mcpHost" $ingress.mcpHost }}
+{{- if eq $sync $mcp }}{{ fail "Use separate CouchDB and MCP hosts" }}{{ end }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pip
+  {{- with $ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ required "Set ingress.className" $ingress.className | quote }}
+  tls:
+    - hosts: [{{ $sync | quote }}]
+      secretName: pip-sync-tls
+    - hosts: [{{ $mcp | quote }}]
+      secretName: pip-mcp-tls
+  rules:
+    - host: {{ $sync | quote }}
+      http:
+        paths:
+          # LiveSync uses the server root, session and configured database.
+          # Do not proxy CouchDB administration or other databases.
+          - path: /
+            pathType: Exact
+            backend: &couchdb
+              service:
+                name: pip-couchdb
+                port: { name: http }
+          - path: /_session
+            pathType: Exact
+            backend: *couchdb
+          - path: /{{ .Values.couchdb.database }}
+            pathType: Exact
+            backend: *couchdb
+          - path: /{{ .Values.couchdb.database }}/
+            pathType: Prefix
+            backend: *couchdb
+    - host: {{ $mcp | quote }}
+      http:
+        paths:
+          - path: /mcp
+            pathType: Exact
+            backend:
+              service:
+                name: pip-mcp
+                port: { name: http }
+{{- end }}

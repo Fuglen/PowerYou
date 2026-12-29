@@ -2,6 +2,9 @@
 secretName: pip
 storageClass: ""
 nodeSelector: {}
+# Keep standalone installations private. Argo CD selects values-fuglen.yaml.
+ingress:
+  enabled: false
 # Extra callers allowed to reach one service, e.g. a VPN proxy pod.
 clients:
   mcp: []

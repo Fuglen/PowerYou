@@ -1,0 +1,13 @@
+ingress:
+  enabled: true
+  couchdbHost: sync.fuglen.tv
+  mcpHost: mcp.fuglen.tv
+  className: traefik
+  annotations:
+    cert-manager.io/cluster-issuer: cloudflare-fuglen-clusterissuer
+    traefik.ingress.kubernetes.io/redirect-entry-point: https
+    traefik.ingress.kubernetes.io/router.tls: "true"
+  controller:
+    namespace: traefik
+    podLabels:
+      app.kubernetes.io/name: traefik

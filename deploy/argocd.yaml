@@ -9,6 +9,9 @@ spec:
     repoURL: https://github.com/Fuglen/pip.git
     targetRevision: master
     path: deploy/pip
+    helm:
+      valueFiles:
+        - values-fuglen.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: fuglen
