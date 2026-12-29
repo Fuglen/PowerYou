@@ -25,6 +25,22 @@ for (const name of ['pip-mcp', 'pip-couchdb', 'pip-ollama']) {
 }
 
 const deployed = render(...values);
+
+// Switching local replicas must move the entire mirror and its history together.
+function checkReplica(chart, database, replica) {
+	const pod = chart('Deployment', 'pip-mcp').spec.template.spec;
+	const mount = (container, path) => container.volumeMounts.find(m => m.mountPath === path).subPath;
+	const cli = pod.containers.find(c => c.name === 'livesync');
+	assert.equal(cli.env.find(e => e.name === 'DATABASE').value, database);
+	assert.equal(mount(cli, '/data'), 'sync-' + replica);
+	assert.equal(mount(cli, '/vault'), 'vault-' + replica);
+	assert.equal(mount(pod.initContainers.find(c => c.name === 'bootstrap'), '/vault'), 'vault-' + replica);
+	assert.equal(mount(pod.containers.find(c => c.name === 'mcp'), '/notes'), 'vault-' + replica + '/pip');
+	assert.doesNotMatch(cli.args.join(' '), /--force/);
+}
+checkReplica(internal, 'pip-test', 'pip-test');
+checkReplica(deployed, 'pip-test', 'pip-test.v2');
+
 const { spec, metadata } = deployed('Ingress', 'pip');
 assert.equal(spec.ingressClassName, 'traefik');
 assert.equal(metadata.annotations['traefik.ingress.kubernetes.io/router.tls'], 'true');
@@ -56,6 +72,7 @@ for (const [rule, name, port] of [[sync, 'pip-couchdb', 5984], [mcp, 'pip-mcp', 
 assert.deepEqual(deployed('NetworkPolicy', 'pip-ollama'), internal('NetworkPolicy', 'pip-ollama'));
 
 const custom = render(...values, '--set', 'couchdb.database=notes,ingress.controller.namespace=edge');
+checkReplica(custom, 'notes', 'notes.v2');
 assert.deepEqual(paths(custom('Ingress').spec.rules[0]).slice(2), [['/notes', 'Exact'], ['/notes/', 'Prefix']]);
 assert.equal(custom('NetworkPolicy', 'pip-mcp').spec.ingress[0].from[1].namespaceSelector.matchLabels['kubernetes.io/metadata.name'], 'edge');
-console.log('Verified private defaults, HTTPS routes, service ports and ingress policies');
+console.log('Verified private defaults, LiveSync replicas, HTTPS routes, service ports and ingress policies');

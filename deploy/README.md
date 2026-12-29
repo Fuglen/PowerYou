@@ -123,6 +123,21 @@ clients:
           app: pip-proxy
 ```
 
+## LiveSync stopper med `[Legacy state]`
+
+Efter skiftet fra CLI 1.0.40 til 1.0.59 kan `daemon` stoppe ved `keyvalue-db.json`. Den gamle tilstand angiver ikke, hvilken database og vault den tilhører. Beskederne om `sls+` er normale. Se [LiveSync om ældre tilstand og gendannelse](https://github.com/vrtmrz/obsidian-livesync/blob/1.0.59/src/apps/cli/README.md#interrupted-reconstruction-and-older-runtime-state).
+
+Til testinstallationen vælger [values-fuglen.yaml](pip/values-fuglen.yaml) `sync.replicaId: v2`. På disken `pip-mcp` bruger CLI nu `sync-pip-test.v2` og `vault-pip-test.v2`. Ved første start henter den noter fra samme CouchDB-database `pip-test`. MCP læser fra den nye kopi. Mapperne `sync-pip-test` og `vault-pip-test` bliver liggende. Ændringer, der kun findes i de gamle mapper, kommer ikke automatisk med.
+
+Behold samme replikations-id ved genstart og almindelige opdateringer. Et nyt id kræver plads til en ekstra kopi. Før du skifter id på en installation med rigtige noter, skal du tage backup, sikre eventuelle lokale ændringer og kontrollere, at CouchDB har alle noter. Slet ikke PVC'en eller `keyvalue-db.json`, og kør ikke `rebuild --force` mod den delte database.
+
+Efter Argo CD har synkroniseret ændringen, skal loggen vise `Initial replication complete` og `LiveSync active`. Kontrollér derefter en kendt testopgave med `get_tasks`.
+
+```bash
+kubectl -n fuglen rollout status deployment/pip-mcp
+kubectl -n fuglen logs deployment/pip-mcp -c livesync --tail=40
+```
+
 ## Opdatering og test
 
 Fastlås `mcp.image` til den publicerede commit-SHA i Git ved opdatering. Argo registrerer ikke et nyt image bag et uændret `master`-tag. Bevar de tre PVC'er og sikkerhedskopiér dem separat. Sletning af namespace sletter også PVC'erne. Skift af `sync-password` kræver også en ændring af brugeren i CouchDB. Genstart berørte pods efter ændringer i Secret.

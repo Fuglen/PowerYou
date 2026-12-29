@@ -12,14 +12,16 @@ cleanup() {
   rm -f "$config"/{manifest,launch}
   rmdir "$config"
 }
-helm template pip "$chart" > "$config/manifest"
-node --input-type=module -e '
+helm template pip "$chart" -f "$chart/values-fuglen.yaml" > "$config/manifest"
+sync_image=$(node --input-type=module -e '
   import { parseAllDocuments } from "yaml";
-  import {readFileSync} from "node:fs";
+  import {readFileSync, writeFileSync} from "node:fs";
   const docs = parseAllDocuments(readFileSync(process.argv[1],"utf8")).map(doc => doc.toJS());
   const containers = docs.find(d=>d.kind==="Deployment" && d.metadata.name==="pip-mcp").spec.template.spec.containers;
-  process.stdout.write(containers.find(c=>c.name==="livesync").args[0]);
-' "$config/manifest" > "$config/launch"
+  const sync = containers.find(c=>c.name==="livesync");
+  writeFileSync(process.argv[2], sync.args[0]);
+  process.stdout.write(sync.image);
+' "$config/manifest" "$config/launch")
 docker network create --internal "$name" >/dev/null
 docker volume create "$name" >/dev/null
 trap cleanup EXIT
@@ -41,7 +43,7 @@ bootstrap || { docker logs "$name-db" 2>&1 |tail -14; exit 1; }
 bootstrap
 docker run -d --name "$name-sync" --network "$name" --cap-drop ALL --user 1000:1000 \
   -v "$name:/vault" -e LIVESYNC_DB_PATH=/tmp/db -e SYNC_PASSWORD -e DATABASE --entrypoint /bin/sh \
-  ghcr.io/vrtmrz/livesync-cli:1.0.40-cli -ec "mkdir -p /tmp/db; $(cat "$config/launch")" >/dev/null
+  "$sync_image" -ec "mkdir -p /tmp/db; $(cat "$config/launch")" >/dev/null
 docker run -d --name "$name-mcp" --network "$name" --cap-drop ALL -v "$name:/vault" -e MCP_WRITE=true -e MCP_TOKEN "$image" >/dev/null
 sleep 5
 docker exec "$name-mcp" node --input-type=module -e '

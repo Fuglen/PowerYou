@@ -20,6 +20,8 @@ mcp:
     limits: { cpu: 500m, memory: 512Mi }
 sync:
   image: ghcr.io/vrtmrz/livesync-cli:1.0.59-cli
+  # Keep this stable across upgrades. A new ID starts an empty local replica.
+  replicaId: ""
   resources:
     requests: { cpu: 50m, memory: 128Mi }
     limits: { cpu: 500m, memory: 768Mi }

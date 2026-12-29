@@ -1,5 +1,10 @@
 {{- if not (regexMatch "^[a-zA-Z0-9 _-]+$" .Values.mcp.folder) }}{{ fail "Use a single pip folder name" }}{{ end }}
 {{- if not (regexMatch "^[a-z][a-z0-9-]+$" .Values.couchdb.database) }}{{ fail "Invalid CouchDB name" }}{{ end }}
+{{- $replica := .Values.couchdb.database }}
+{{- with .Values.sync.replicaId }}
+{{- if not (regexMatch "^[a-z0-9-]+$" .) }}{{ fail "Invalid LiveSync replica ID" }}{{ end }}
+{{- $replica = printf "%s.%s" $replica . }}
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -44,7 +49,7 @@ spec:
           resources: {{ .Values.mcp.resources | toJson }}
           volumeMounts:
             - { name: init, mountPath: /init, readOnly: true }
-            - { name: data, mountPath: /vault, subPath: vault-{{ .Values.couchdb.database }} }
+            - { name: data, mountPath: /vault, subPath: vault-{{ $replica }} }
       containers:
         - name: mcp
           image: {{ .Values.mcp.image | quote }}
@@ -63,7 +68,7 @@ spec:
             httpGet: { path: /healthz, port: 3000 }
           resources: {{ .Values.mcp.resources | toJson }}
           volumeMounts:
-            - { name: data, mountPath: /notes, subPath: {{ printf "vault-%s/%s" .Values.couchdb.database .Values.mcp.folder | quote }}, readOnly: {{ not .Values.mcp.write }} }
+            - { name: data, mountPath: /notes, subPath: {{ printf "vault-%s/%s" $replica .Values.mcp.folder | quote }}, readOnly: {{ not .Values.mcp.write }} }
         - name: livesync
           image: {{ .Values.sync.image | quote }}
           securityContext: *security
@@ -85,8 +90,8 @@ spec:
               exec livesync-cli --vault /vault --settings /tmp/settings.json daemon
           resources: {{ .Values.sync.resources | toJson }}
           volumeMounts:
-            - { name: data, mountPath: /vault, subPath: vault-{{ .Values.couchdb.database }} }
-            - { name: data, mountPath: /data, subPath: sync-{{ .Values.couchdb.database }} }
+            - { name: data, mountPath: /vault, subPath: vault-{{ $replica }} }
+            - { name: data, mountPath: /data, subPath: sync-{{ $replica }} }
       volumes:
         - name: data
           persistentVolumeClaim: { claimName: pip-mcp }
