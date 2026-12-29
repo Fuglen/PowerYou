@@ -1,10 +1,12 @@
 {{- if not (regexMatch "^[a-zA-Z0-9 _-]+$" .Values.mcp.folder) }}{{ fail "Use a single pip folder name" }}{{ end }}
 {{- if not (regexMatch "^[a-z][a-z0-9-]+$" .Values.couchdb.database) }}{{ fail "Invalid CouchDB name" }}{{ end }}
+{{- if and .Values.sync.initialFetch (not .Values.sync.replicaId) }}{{ fail "LiveSync initialFetch requires a new sync.replicaId" }}{{ end }}
 {{- $replica := .Values.couchdb.database }}
 {{- with .Values.sync.replicaId }}
 {{- if not (regexMatch "^[a-z0-9-]+$" .) }}{{ fail "Invalid LiveSync replica ID" }}{{ end }}
 {{- $replica = printf "%s.%s" $replica . }}
 {{- end }}
+{{- $sync := dict "values" .Values "replica" $replica }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -12,6 +14,8 @@ metadata:
 data:
   bootstrap.mjs: |
     {{- .Files.Get "bootstrap.mjs" | nindent 4 }}
+  livesync.mjs: |
+    {{- .Files.Get "livesync.mjs" | nindent 4 }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -26,7 +30,7 @@ spec:
     metadata:
       labels: { app: pip-mcp }
       annotations:
-        configHash: {{ .Files.Get "bootstrap.mjs" | sha256sum | quote }}
+        configHash: {{ cat (.Files.Get "bootstrap.mjs") (.Files.Get "livesync.mjs") | sha256sum | quote }}
     spec:
       automountServiceAccountToken: false
       nodeSelector: {{ .Values.nodeSelector | toJson }}
@@ -50,6 +54,14 @@ spec:
           volumeMounts:
             - { name: init, mountPath: /init, readOnly: true }
             - { name: data, mountPath: /vault, subPath: vault-{{ $replica }} }
+        {{- if .Values.sync.initialFetch }}
+        - name: livesync-fetch
+          {{- include "pip.livesync" $sync | nindent 10 }}
+          args:
+            - |
+              umask 077
+              exec node /init/livesync.mjs fetch
+        {{- end }}
       containers:
         - name: mcp
           image: {{ .Values.mcp.image | quote }}
@@ -70,30 +82,31 @@ spec:
           volumeMounts:
             - { name: data, mountPath: /notes, subPath: {{ printf "vault-%s/%s" $replica .Values.mcp.folder | quote }}, readOnly: {{ not .Values.mcp.write }} }
         - name: livesync
-          image: {{ .Values.sync.image | quote }}
-          securityContext: *security
-          env:
-            - { name: LIVESYNC_DB_PATH, value: /data }
-            - { name: DATABASE, value: {{ .Values.couchdb.database | quote }} }
-            - name: SYNC_PASSWORD
-              valueFrom:
-                secretKeyRef: { name: {{ .Values.secretName }}, key: sync-password }
-          command: [/bin/sh, -ec]
+          {{- include "pip.livesync" $sync | nindent 10 }}
           args:
             - |
               umask 077
-              node -e 'require("node:fs").writeFileSync("/tmp/settings.json", JSON.stringify({
-                couchDB_URI:"http://pip-couchdb:5984", couchDB_USER:"pip",
-                couchDB_PASSWORD:process.env.SYNC_PASSWORD, couchDB_DBNAME:process.env.DATABASE,
-                isConfigured:true, liveSync:true, lessInformationInLog:true
-              }))'
+              node /init/livesync.mjs
               exec livesync-cli --vault /vault --settings /tmp/settings.json daemon
-          resources: {{ .Values.sync.resources | toJson }}
-          volumeMounts:
-            - { name: data, mountPath: /vault, subPath: vault-{{ $replica }} }
-            - { name: data, mountPath: /data, subPath: sync-{{ $replica }} }
       volumes:
         - name: data
           persistentVolumeClaim: { claimName: pip-mcp }
         - name: init
           configMap: { name: pip-init }
+
+{{- define "pip.livesync" -}}
+image: {{ .values.sync.image | quote }}
+securityContext: *security
+env:
+  - { name: LIVESYNC_DB_PATH, value: /data }
+  - { name: DATABASE, value: {{ .values.couchdb.database | quote }} }
+  - name: SYNC_PASSWORD
+    valueFrom:
+      secretKeyRef: { name: {{ .values.secretName }}, key: sync-password }
+command: [/bin/sh, -ec]
+resources: {{ .values.sync.resources | toJson }}
+volumeMounts:
+  - { name: init, mountPath: /init, readOnly: true }
+  - { name: data, mountPath: /vault, subPath: vault-{{ .replica }} }
+  - { name: data, mountPath: /data, subPath: sync-{{ .replica }} }
+{{- end }}

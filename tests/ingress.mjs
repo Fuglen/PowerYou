@@ -9,7 +9,7 @@ const { source, destination } = app.spec;
 const values = source.helm.valueFiles.flatMap(file => ['-f', source.path + '/' + file]);
 
 function render(...args) {
-	const yaml = execFileSync('helm', ['template', app.metadata.name, source.path, '-n', destination.namespace, ...args]);
+	const yaml = execFileSync('helm', ['template', app.metadata.name, source.path, '-n', destination.namespace, ...args], { stdio: 'pipe' });
 	const docs = parseAllDocuments(yaml.toString()).map(doc => {
 		assert.deepEqual(doc.errors, []);
 		return doc.toJS();
@@ -27,19 +27,30 @@ for (const name of ['pip-mcp', 'pip-couchdb', 'pip-ollama']) {
 const deployed = render(...values);
 
 // Switching local replicas must move the entire mirror and its history together.
-function checkReplica(chart, database, replica) {
+function checkReplica(chart, database, replica, initialFetch = false) {
 	const pod = chart('Deployment', 'pip-mcp').spec.template.spec;
 	const mount = (container, path) => container.volumeMounts.find(m => m.mountPath === path).subPath;
 	const cli = pod.containers.find(c => c.name === 'livesync');
+	assert.equal(chart('ConfigMap', 'pip-init').data['livesync.mjs'].trim(), readFileSync('deploy/pip/livesync.mjs', 'utf8').trim());
 	assert.equal(cli.env.find(e => e.name === 'DATABASE').value, database);
 	assert.equal(mount(cli, '/data'), 'sync-' + replica);
 	assert.equal(mount(cli, '/vault'), 'vault-' + replica);
 	assert.equal(mount(pod.initContainers.find(c => c.name === 'bootstrap'), '/vault'), 'vault-' + replica);
 	assert.equal(mount(pod.containers.find(c => c.name === 'mcp'), '/notes'), 'vault-' + replica + '/pip');
-	assert.doesNotMatch(cli.args.join(' '), /--force/);
+	assert.doesNotMatch(cli.args.join(' '), /fetch|--force/);
+	assert.deepEqual(pod.initContainers.map(c => c.name), initialFetch ? ['bootstrap', 'livesync-fetch'] : ['bootstrap']);
+	if (initialFetch) {
+		const init = pod.initContainers[1];
+		assert.match(init.args.join(' '), /livesync\.mjs fetch/);
+		assert.equal(init.image, cli.image);
+		assert.deepEqual(init.env, cli.env);
+		assert.deepEqual(init.volumeMounts, cli.volumeMounts);
+	}
 }
 checkReplica(internal, 'pip-test', 'pip-test');
-checkReplica(deployed, 'pip-test', 'pip-test.v2');
+checkReplica(render('--set', 'sync.replicaId=v2'), 'pip-test', 'pip-test.v2');
+checkReplica(deployed, 'pip-test', 'pip-test.v3', true);
+assert.throws(() => render('--set', 'sync.initialFetch=true'), /requires a new sync.replicaId/);
 
 const { spec, metadata } = deployed('Ingress', 'pip');
 assert.equal(spec.ingressClassName, 'traefik');
@@ -72,7 +83,7 @@ for (const [rule, name, port] of [[sync, 'pip-couchdb', 5984], [mcp, 'pip-mcp', 
 assert.deepEqual(deployed('NetworkPolicy', 'pip-ollama'), internal('NetworkPolicy', 'pip-ollama'));
 
 const custom = render(...values, '--set', 'couchdb.database=notes,ingress.controller.namespace=edge');
-checkReplica(custom, 'notes', 'notes.v2');
+checkReplica(custom, 'notes', 'notes.v3', true);
 assert.deepEqual(paths(custom('Ingress').spec.rules[0]).slice(2), [['/notes', 'Exact'], ['/notes/', 'Prefix']]);
 assert.equal(custom('NetworkPolicy', 'pip-mcp').spec.ingress[0].from[1].namespaceSelector.matchLabels['kubernetes.io/metadata.name'], 'edge');
 console.log('Verified private defaults, LiveSync replicas, HTTPS routes, service ports and ingress policies');

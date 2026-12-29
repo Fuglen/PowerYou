@@ -1,6 +1,7 @@
 sync:
-  # Preserve the 1.0.40 replica on the PVC. Populate a new pair from CouchDB.
-  replicaId: v2
+  # Keep the legacy and v2 replicas intact. Join the rebuilt pip-test database.
+  replicaId: v3
+  initialFetch: true
 ingress:
   enabled: true
   couchdbHost: sync.fuglen.tv

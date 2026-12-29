@@ -123,17 +123,22 @@ clients:
           app: pip-proxy
 ```
 
-## LiveSync stopper med `[Legacy state]`
+## LiveSync stopper under opstart
 
 Efter skiftet fra CLI 1.0.40 til 1.0.59 kan `daemon` stoppe ved `keyvalue-db.json`. Den gamle tilstand angiver ikke, hvilken database og vault den tilhører. Beskederne om `sls+` er normale. Se [LiveSync om ældre tilstand og gendannelse](https://github.com/vrtmrz/obsidian-livesync/blob/1.0.59/src/apps/cli/README.md#interrupted-reconstruction-and-older-runtime-state).
 
-Til testinstallationen vælger [values-fuglen.yaml](pip/values-fuglen.yaml) `sync.replicaId: v2`. På disken `pip-mcp` bruger CLI nu `sync-pip-test.v2` og `vault-pip-test.v2`. Ved første start henter den noter fra samme CouchDB-database `pip-test`. MCP læser fra den nye kopi. Mapperne `sync-pip-test` og `vault-pip-test` bliver liggende. Ændringer, der kun findes i de gamle mapper, kommer ikke automatisk med.
+Hvis loggen viser `The remote database has been rebuilt or corrupted` efterfulgt af `Initial replication failed`, har LiveSync låst databasen for klienter, der endnu ikke er godkendt efter en genopbygning. Det kan også ske for en helt ny replika. Beskeden er ikke i sig selv tegn på beskadigede noter.
+
+Til testinstallationen vælger [values-fuglen.yaml](pip/values-fuglen.yaml) `sync.replicaId: v3` og `sync.initialFetch: true`. Init-containeren `livesync-fetch` kører [`fetch --force`](https://github.com/vrtmrz/obsidian-livesync/blob/1.0.59/src/apps/cli/README.md#command-overview) én gang, inden MCP og den normale synkronisering starter. Den henter fra `pip-test` til de nye mapper `sync-pip-test.v3` og `vault-pip-test.v3` på disken `pip-mcp`. De oprindelige mapper og `.v2` bevares. Ændringer, der kun findes der, kommer ikke automatisk med. Låsen gælder stadig for andre nye klienter.
+
+Efter en vellykket hentning gemmer init-containeren CLI'ens databasevalg i `/data/.pip-fetch.json`. Ved genstart genbruger den kopien. Hvis filen mangler, og der allerede er noter eller lokal databasetilstand, stopper den for at beskytte filerne. Det kan f.eks. ske efter en afbrudt hentning. Kontrollér da loggen og ret årsagen, før du vælger et nyt, ubrugt `sync.replicaId`.
 
 Behold samme replikations-id ved genstart og almindelige opdateringer. Et nyt id kræver plads til en ekstra kopi. Før du skifter id på en installation med rigtige noter, skal du tage backup, sikre eventuelle lokale ændringer og kontrollere, at CouchDB har alle noter. Slet ikke PVC'en eller `keyvalue-db.json`, og kør ikke `rebuild --force` mod den delte database.
 
-Efter Argo CD har synkroniseret ændringen, skal loggen vise `Initial replication complete` og `LiveSync active`. Kontrollér derefter en kendt testopgave med `get_tasks`.
+Når Argo CD har synkroniseret ændringen, skal `livesync-fetch` vise `Command 'fetch' completed` eller `Initial fetch already complete`. Se derefter efter `Initial replication complete` og `LiveSync active` i `livesync`. Kontrollér en kendt testopgave med `get_tasks`.
 
 ```bash
+kubectl -n fuglen logs deployment/pip-mcp -c livesync-fetch --tail=40
 kubectl -n fuglen rollout status deployment/pip-mcp
 kubectl -n fuglen logs deployment/pip-mcp -c livesync --tail=40
 ```
