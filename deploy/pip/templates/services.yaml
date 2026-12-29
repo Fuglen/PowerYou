@@ -23,6 +23,16 @@ spec:
       from:
         - podSelector:
             matchLabels: { app: pip-mcp }
+        {{- if and $.Values.ingress.enabled (or (eq $name "couchdb") (eq $name "mcp")) }}
+        {{- $controller := required "Set ingress.controller" $.Values.ingress.controller }}
+        {{- if empty $controller.podLabels }}{{ fail "Set ingress.controller.podLabels" }}{{ end }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ required "Set ingress.controller.namespace" $controller.namespace | quote }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $controller.podLabels | nindent 14 }}
+        {{- end }}
         {{- with index $.Values.clients $name }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

@@ -14,7 +14,38 @@ Helm-chartet i [pip](pip) kan læses direkte af Argo CD. Brug ét chart pr. name
 
 LiveSync CLI kører som ekstra container i MCP-podden. De deler én disk. LiveSync oversætter mellem CouchDB og filer, mens MCP kun monterer mappen `pip`. Kun initialiseringen og CouchDB får administratoradgang. MCP har ingen databasekodeord og anvender kun kendte notestier. Obsidian-pluginet har fortsat ingen afhængighed af serveren.
 
-Alle tjenester er interne. Der oprettes ingen offentlig DNS, Ingress eller ekstern load balancer. Chartet kræver en CNI, der håndhæver NetworkPolicy. Kun MCP-podden må som udgangspunkt kontakte de tre tjenester. Hold namespace og podlabels under adgangskontrol. Især Ollamas HTTP-API kræver ingen nøgle. Kald i clusteret bruger HTTP. Brug et betroet privat net eller mTLS ved følsomme data.
+Alle tre tjenester bruger ClusterIP. Uden ekstra Helm-værdier er de kun tilgængelige internt. Argo CD indlæser [values-fuglen.yaml](pip/values-fuglen.yaml) og giver Traefik adgang til CouchDB og MCP. Ollama forbliver intern. Chartet opretter ingen DNS-poster eller ekstern load balancer.
+
+Chartet kræver en CNI, der håndhæver NetworkPolicy. Hold namespace og podlabels under adgangskontrol. Traefik afslutter TLS. Kald i clusteret bruger HTTP. Brug et betroet privat net eller mTLS ved følsomme data.
+
+## HTTPS på fuglen.tv
+
+| Adresse | Brug | Godkendelse |
+|---|---|---|
+| `https://sync.fuglen.tv` | Serveradresse i Self-hosted LiveSync. Angiv databasen separat, som standard `pip-test` | Brugeren `pip` og `sync-password` |
+| `https://mcp.fuglen.tv/mcp` | Streamable HTTP | `Authorization: Bearer <mcp-token>` |
+
+På sync-værten tillader Ingress kun `/`, `/_session` og den valgte database med understier. CouchDBs administrationsside og serverkonfiguration er interne. På MCP-værten er kun `/mcp` offentlig. Brug fortsat en intern forbindelse til `/briefing` og `/healthz`.
+
+1. Kontrollér, at Traefiks pods i namespace `traefik` har de labels, der er angivet i `ingress.controller` i [values-fuglen.yaml](pip/values-fuglen.yaml). Kontrollér også, at [cert-manager](https://cert-manager.io/docs/usage/ingress/) viser `Ready=True` for `ClusterIssuer` med navnet `cloudflare-fuglen-clusterissuer`.
+
+```bash
+kubectl get ingressclass traefik
+kubectl -n traefik get pods -l app.kubernetes.io/name=traefik --show-labels
+kubectl -n traefik get svc
+kubectl get clusterissuer cloudflare-fuglen-clusterissuer
+```
+
+2. Opret posterne `sync` og `mcp` i Cloudflare for `fuglen.tv` med **DNS only**. Brug Traefiks offentlige IPv4-adresse til A-poster eller dens offentlige værtsnavn til CNAME. Tilføj kun AAAA, hvis Traefik også er tilgængelig via IPv6.
+3. Sørg for, at den gren, Argo læser, indeholder chartet og værdifilen. Opdatér også selve Argo-applikationen med [argocd.yaml](argocd.yaml), hvis den allerede findes. Den skal indlæse `values-fuglen.yaml`. Følg trinnene nedenfor ved første installation.
+4. Vent på de to certifikater, og kontrollér HTTPS uden at sende adgangskoder. Begge kald skal give HTTP 401. Test derefter fra LiveSync og MCP-klienten.
+
+```bash
+kubectl -n fuglen get ingress pip
+kubectl -n fuglen get certificate pip-sync-tls pip-mcp-tls
+curl -sS -o /dev/null -w '%{http_code}\n' https://sync.fuglen.tv/pip-test
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST https://mcp.fuglen.tv/mcp
+```
 
 ## Første installation med testdata
 
@@ -34,8 +65,8 @@ kubectl -n fuglen create secret generic pip \
 4. Validér og opret Argo-applikationen. Alternativt kan jeres eksisterende Argo-opsætning pege direkte på `deploy/pip`. Chartet læser ingen hemmeligheder under rendering.
 
 ```bash
-helm lint deploy/pip
-helm template pip deploy/pip --namespace fuglen
+helm lint deploy/pip -f deploy/pip/values-fuglen.yaml
+helm template pip deploy/pip --namespace fuglen -f deploy/pip/values-fuglen.yaml
 kubectl apply -f deploy/argocd.yaml
 kubectl -n fuglen get pods,pvc
 ```
@@ -62,7 +93,7 @@ MCP er stateless og accepterer kun POST uden browser-Origin. Kun `GET /healthz` 
 
 ## Forbind Obsidian
 
-Begynd med en **ny test-vault** med mappen `pip` og uden anden synkronisering. Bootstrap opretter databasen `pip-test` og brugeren `pip` med adgang til denne database. Den tilpasser ikke rettigheder på eksisterende databaser. Adgangskoden er værdien af `sync-password`. Brug eventuelt en separat lokal port-forward til `svc/pip-couchdb 5984:5984` og adressen `http://127.0.0.1:5984` på samme computer. Brug ellers en privat HTTPS-proxy. Konfigurér [Self-hosted LiveSync](https://github.com/vrtmrz/obsidian-livesync) med samme database og bruger. Vælg almindelig CouchDB-synkronisering. Testopsætningen bruger ingen ende-til-ende-kryptering. Den synkroniserede kopi og CLI-tilstanden indeholder private data i klartekst. Slå lagringskryptering og backup til før brug af personlige noter.
+Begynd med en **ny test-vault** med mappen `pip` og uden anden synkronisering. Bootstrap opretter databasen `pip-test` og brugeren `pip` med adgang til denne database. Den tilpasser ikke rettigheder på eksisterende databaser. Adgangskoden er værdien af `sync-password`. Brug `https://sync.fuglen.tv` som serveradresse, når DNS og certifikater er klar. Til lokal test kan du bruge port-forward til `svc/pip-couchdb 5984:5984` og adressen `http://127.0.0.1:5984` på samme computer. Konfigurér [Self-hosted LiveSync](https://github.com/vrtmrz/obsidian-livesync) med samme database og bruger. Vælg almindelig CouchDB-synkronisering. Testopsætningen bruger ingen ende-til-ende-kryptering. Den synkroniserede kopi og CLI-tilstanden indeholder private data i klartekst. Slå lagringskryptering og backup til før brug af personlige noter.
 
 Opret en testopgave i Obsidian og forespørg `get_tasks`. Verificér at begge klienter ser samme data. Først derefter kan du sætte `mcp.write: true` i Git. Det giver alle indehavere af MCP-nøglen adgang til de fire skriveværktøjer. Tjek i en separat testjournal, at en refleksion kommer tilbage i Obsidian. En kvittering bekræfter en lokal filændring. Synkronisering sker efterfølgende, og samtidige redigeringer fra andre klienter kan give konflikter. Kør én replika og behold Recreate.
 
@@ -98,6 +129,7 @@ Fastlås `mcp.image` til den publicerede commit-SHA i Git ved opdatering. Argo r
 
 ```bash
 npm ci
+node tests/ingress.mjs
 npm run build:mcp
 docker build -t pip-mcp:local-test -f packages/mcp-server/Dockerfile .
 bash tests/containers.sh
